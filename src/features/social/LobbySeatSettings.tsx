@@ -4,6 +4,7 @@ import { useRosterScope } from '../armyLibrary/scope'
 import { getCauldronConfig, DISPOSITIONS, DISPOSITION_NAMES, DUEL_MISSIONS, DUEL_PRIMARY_MATRIX } from '../../rulesets/cauldronFFA3'
 import { useSharedSessionStore } from '../../multiplayer/sharedSessionStore'
 import { sharedSessionTransport } from '../../multiplayer/supabaseRestTransport'
+import { OfficialRulesNotice } from '../../components/ui/OfficialRulesNotice'
 import { errorText } from './api'
 
 /** The seat holder, not the host, supplies their identity and official Primary choice. */
@@ -78,6 +79,7 @@ export function LobbySeatSettings() {
   return <section className="panel lobby-seat-settings" aria-label={tr("Your player settings")}>
     <h2>{tr("Your player profile and mission")}</h2>
     <p>{tr("Playing as: ")}<strong>{participant?.displayName ?? tr('Loading profile…')}</strong>{owner ? tr(' · account profile') : tr(' · guest')}</p>
+    {official && <OfficialRulesNotice doubles={Boolean(room.sessionSnapshot.setup.doubles)} />}
     {captainRequired && <>
       <label>{tr("Force Disposition ")}<select value={choice} disabled={busy} onChange={event => setChoice(event.target.value)}>
           <option value="">{tr("Choose your Force Disposition…")}</option>

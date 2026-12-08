@@ -1,3 +1,4 @@
+import { strategicCommander } from './strategicCommander'
 import { applyCompanionEvent } from './companion'
 import { applyUnitMapEvent, reconcileUnitMapLifecycle, validateUnitMapChange } from '../battlefield/unitTracking'
 import { combatConsequenceInputs } from '../../rulesets/cauldronFFA3/secondary'
@@ -237,6 +238,13 @@ function applyCoreEvent(state: GameState, event: BattleEvent, setup: BattleSetup
       state.timing.stratagemUsage = resetPhaseUsage(state.timing.stratagemUsage)
       return
     case 'CP_GAINED': {
+      // Two partners can confirm offline. Only the first valid claim in
+      // canonical order affects the pool, and it cannot drift into a later turn.
+      if (event.payload.source === 'strategic-commander') {
+        const claim = strategicCommander(setup, state)
+        if (!claim || claim.event.payload.turnId !== event.payload.turnId
+          || event.payload.playerId !== state.activePlayerId || event.payload.amount !== 1) return
+      }
       const player = requirePlayer(state, doublesScorekeeperId(setup, event.payload.playerId))
       player.cp += Math.max(0, event.payload.amount)
       return

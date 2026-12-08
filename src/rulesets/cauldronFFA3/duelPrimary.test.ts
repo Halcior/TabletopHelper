@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { dispatchBattleEvents } from '../../domain/battle/engine'
+import { deserializeBattleSession, dispatchBattleEvents, serializeBattleSession } from '../../domain/battle/engine'
+import { buildBattleChronicle } from '../../domain/battle/chronicle'
+import { planQuickUndo } from '../../domain/battle/quickCorrections'
+import { strategicCommander } from '../../domain/battle/strategicCommander'
+import { selectCommandPointRecordedThisTurn } from '../../domain/context/selectors'
+import { selectCurrentTimingCheckpoint } from '../../domain/context/timingContext'
+import { getCauldronReminders } from './reminders'
 import { authorizeSharedMutation } from '../../multiplayer/sharedEventPolicy'
 import { testArmy } from './cauldronTestUtils'
 import {
   DISPOSITIONS, DUEL_MISSIONS, DUEL_PRIMARY_MATRIX, duelPrimaryPreview, getDuelConditions,
   getDuelMission, hasDuelOwnTurnCommit, reviewDuelPrimary, confirmDuelBattleReady,
+  duelPrimaryRoundVp, requiredDuelBaseValue,
 } from './duelPrimary'
 import { OFFICIAL_SECONDARY_IDS } from './officialSecondaryDefinitions'
 import { acknowledgeOfficialWindow, officialPendingReviewPlayers } from './officialSecondary'
@@ -35,6 +42,72 @@ describe('11th edition official duel', () => {
     expect(after.state.players['p-b'].cp).toBe(1)
     expect(after.state.events.filter((event) => event.type === 'CP_GAINED')).toHaveLength(2)
     expect(() => grantCommandPhaseCp(after)).toThrow(/already been recorded/)
+  })
+
+  it('keeps individual CP bonuses independent of the paired Core grant, including after reload', () => {
+    const initial = game()
+    initial.setup.armies['army-a'].units.find(unit => unit.id === 'remainder')!.isWarlord = true
+    const bonus = dispatchBattleEvents(initial, [strategicCommander(initial.setup, initial.state)!.event])
+    expect(selectCommandPointRecordedThisTurn(bonus)).toBe(false)
+    expect(getCauldronReminders(bonus)).toContainEqual(expect.objectContaining({ id: 'command-cp', state: 'action' }))
+    const after = grantCommandPhaseCp(deserializeBattleSession(serializeBattleSession(bonus)))
+    expect(after.state.players['p-a'].cp).toBe(2)
+    expect(after.state.players['p-b'].cp).toBe(1)
+    expect(selectCurrentTimingCheckpoint(after)?.triggers).toEqual(['PHASE_START'])
+    expect(after.state.events.slice(-2).every(e => e.type === 'CP_GAINED' && e.payload.source === 'core')).toBe(true)
+    const restored = deserializeBattleSession(serializeBattleSession(after))
+    expect(selectCommandPointRecordedThisTurn(restored)).toBe(true)
+    expect(() => grantCommandPhaseCp(restored)).toThrow(/already been recorded/)
+  })
+
+  it('keeps Strategic Commander optional and rejects duplicate or late claims on replay', () => {
+    const initial = game()
+    expect(strategicCommander(initial.setup, initial.state)).toBeUndefined()
+    const leader = initial.setup.armies['army-a'].units.find(unit => unit.id === 'remainder')!
+    leader.isWarlord = true
+    leader.abilities = [{ name: 'Strategic Commander' }]
+    const claim = strategicCommander(initial.setup, initial.state)!
+    expect(claim.listed).toBe(true)
+    const once = dispatchBattleEvents(initial, [claim.event])
+    const duplicate = dispatchBattleEvents(once, [claim.event])
+    expect(duplicate.state.players['p-a'].cp).toBe(1)
+    expect(buildBattleChronicle(duplicate).at(-1)?.description).toContain('ignored')
+    const undo = planQuickUndo(once)
+    if (!undo.safe) throw new Error(undo.reason)
+    const reverted = dispatchBattleEvents(once, [undo.input])
+    expect(reverted.state.players['p-a'].cp).toBe(0)
+    expect(strategicCommander(reverted.setup, reverted.state)).toBeDefined()
+    const later = dispatchBattleEvents(once, [
+      { type: 'TURN_STARTED', payload: { playerId: 'p-a' } }, claim.event,
+    ])
+    expect(later.state.players['p-a'].cp).toBe(1)
+    expect(strategicCommander(later.setup, later.state)?.event.payload.turnId).not.toBe(claim.event.payload.turnId)
+  })
+
+  it('hides the bonus outside Command and for a destroyed or reserved Warlord', () => {
+    const initial = game()
+    initial.setup.armies['army-a'].units.find(unit => unit.id === 'remainder')!.isWarlord = true
+    const unit = { playerId: 'p-a', unitId: 'remainder' }
+    const moved = dispatchBattleEvents(initial, [{ type: 'PHASE_CHANGED', payload: { phase: 'MOVEMENT' } }])
+    const dead = dispatchBattleEvents(initial, [{ type: 'UNIT_DESTROYED', payload: { ...unit, destroyedByPlayerId: 'p-b' } }])
+    const tracked = dispatchBattleEvents(initial, [{ type: 'UNIT_TRACKING_CHANGED', payload: { enabled: true } }])
+    const reserves = dispatchBattleEvents(tracked, [{ type: 'UNIT_MAP_CHANGED', payload: {
+      ...unit, status: 'reserves', expectedRevision: null, position: null,
+    } }])
+    for (const battle of [moved, dead, reserves]) expect(strategicCommander(battle.setup, battle.state)).toBeUndefined()
+  })
+
+  it('recognises the original untagged joint grant, but not separate manual gains', () => {
+    const a = { type: 'CP_GAINED' as const, payload: { playerId: 'p-a', amount: 1 } }
+    const b = { type: 'CP_GAINED' as const, payload: { playerId: 'p-b', amount: 1 } }
+    const legacy = deserializeBattleSession(serializeBattleSession(dispatchBattleEvents(game(), [a, b])))
+    expect(selectCommandPointRecordedThisTurn(legacy)).toBe(true)
+    expect(() => grantCommandPhaseCp(legacy)).toThrow(/already been recorded/)
+    const independent = dispatchBattleEvents(dispatchBattleEvents(game(), [a]), [b])
+    expect(selectCommandPointRecordedThisTurn(independent)).toBe(false)
+    const after = grantCommandPhaseCp(independent)
+    expect(after.state.players['p-a'].cp).toBe(2)
+    expect(after.state.players['p-b'].cp).toBe(2)
   })
 
   it('maps every ordered Force Disposition pairing to one of 25 distinct cards', () => {
@@ -72,6 +145,46 @@ describe('11th edition official duel', () => {
     expect(session.state.players['p-a'].score.primary).toBe(15)
     expect(hasDuelOwnTurnCommit(session, 'p-a')).toBe(true)
     expect(() => reviewDuelPrimary(session, 'p-a', 'turn', {})).toThrow(/already been reviewed/)
+  })
+
+  it('allows several Vital Link markers while requiring control of a central objective', () => {
+    let session = game('priority-assets', 'purge-the-foe')
+    session = dispatchBattleEvents(session, [{ type: 'PHASE_CHANGED', payload: { phase: 'END_TURN' } }])
+    const conditions = getDuelConditions(session, 'p-a', 'turn')
+    expect(requiredDuelBaseValue(conditions, 'central', 3)).toBe(1)
+    expect(() => duelPrimaryPreview(session, 'p-a', 'turn', { markers: 3 })).toThrow(/base condition/)
+    session = reviewDuelPrimary(session, 'p-a', 'turn', { central: 1, markers: 3 })
+    expect(session.state.players['p-a'].score.primary).toBe(5)
+  })
+
+  it('allows Death Trap after the kill and keeps its additional objective count within the trapped areas', () => {
+    const session = game('disruption', 'take-and-hold')
+    const conditions = getDuelConditions(session, 'p-a', 'turn')
+    expect(conditions.find((entry) => entry.id === 'kill')?.label).toContain('after destroying the unit')
+    expect(requiredDuelBaseValue(conditions, 'traps', 2)).toBe(2)
+    expect(() => duelPrimaryPreview(session, 'p-a', 'turn', { traps: 1, 'objective-traps': 2 })).toThrow(/base condition/)
+    expect(duelPrimaryPreview(session, 'p-a', 'turn', { traps: 1, 'objective-traps': 1, kill: 1 }).awarded).toBe(8)
+  })
+
+  it.each([[0, 10], [28, 2], [30, 0]])('keeps end-of-battle VP outside round five and within 45 VP after %i prior VP', (prior, bonus) => {
+    let session = game('disruption', 'reconnaissance')
+    session = dispatchBattleEvents(session, [
+      { type: 'SCORE_ADJUSTED', payload: { playerId: 'p-a', category: 'primary', delta: prior } },
+      { type: 'ROUND_STARTED', payload: { round: 5 } },
+      { type: 'PHASE_CHANGED', payload: { phase: 'END_TURN' } },
+    ])
+    session = reviewDuelPrimary(session, 'p-a', 'turn', { decoyed: 4, 'enemy-territory': 2, hold: 1 })
+    session = dispatchBattleEvents(session, [
+      { type: 'TURN_STARTED', payload: { playerId: 'p-b' } },
+      { type: 'PHASE_CHANGED', payload: { phase: 'END_TURN' } },
+    ])
+    session = reviewDuelPrimary(session, 'p-b', 'turn', {})
+    const picks = { 'four-decoyed': 1 }
+    expect(duelPrimaryPreview(session, 'p-a', 'battle', picks)).toEqual({ raw: 10, awarded: bonus, scoredInRound: 15 })
+    session = reviewDuelPrimary(session, 'p-a', 'battle', picks)
+    expect(duelPrimaryRoundVp(session, 'p-a')).toBe(15)
+    expect(session.state.players['p-a'].score.primary).toBe(prior + 15 + bonus)
+    expect(() => reviewDuelPrimary(session, 'p-a', 'battle', picks)).toThrow(/already been reviewed/)
   })
 
   it('draws Tactical cards for the second player at their first Command, independently of Fixed cards', () => {

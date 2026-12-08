@@ -52,18 +52,18 @@ const definitions: Record<string, { checks: DuelCondition[]; rule?: string; acti
   'Gather Intel': { action: 'Extract Intelligence: from round 2, start in Shooting with a unit in range of a non-HOME objective without your marker. Unlimited units, each at a distinct objective. At turn end, if that unit controls the objective, place your marker.', checks: [C('central-first', 'Control at least one central objective.', 6, T, { through: 1 }), common4, C('extractions', 'Each unit that completed Extract Intelligence this turn.', 7, T, r2count), C('three-markers', 'At least three of your operation markers on the battlefield.', 5, B), C('home-marker', 'Your marker within range of opponent HOME.', 5, B)] },
   'Reconnaissance Sweep': { checks: [C('three-quarters', 'At least three friendly units, each wholly in a different table quarter and over 6″ from centre.', 3, T, { group: 'quarters' }), C('four-quarters', 'At least four such units in all four table quarters.', 6, T, { group: 'quarters' }), C('kills', 'Each enemy unit destroyed this turn.', 1, T, count), C('hold', 'Control at least one objective other than your HOME.', 3, P, r2)] },
   'Search and Scour': { checks: [C('central', 'Control at least one central objective.', 3, T), C('terrain-kill', 'Enemy unit that started this turn in a terrain area was destroyed.', 2, T), C('held', 'Each controlled objective other than your HOME.', 4, P, r2count), C('clear-territory', 'No enemy unit is wholly within your territory.', 5, B)] },
-  'Surveil the Foe': { rule: 'When your unit ends a move in range of an objective with enemy operation markers, remove them.', action: 'Surveil the Foe: in Shooting, any friendly unit can immediately surveil a visible enemy within 18″ that was not surveilled this turn. Unlimited uses.', checks: [C('surveil', 'Surveil an enemy this turn; fails if every surveilled enemy is in range of an objective with any operation marker.', 4, T), common4, C('more', 'Control more objectives than your opponent.', 4, P, r2), C('no-markers', 'No opponent operation markers remain on the battlefield.', 5, T, r2)] },
+  'Surveil the Foe': { rule: 'When your unit ends a move in range of an objective with enemy operation markers, remove them.', action: 'Surveil the Foe: in Shooting, any friendly unit can immediately surveil a visible enemy within 18″ that was not surveilled this turn. Unlimited uses.', checks: [C('surveil', 'At turn end, at least one enemy surveilled this turn is outside the range of all objectives with operation markers. Markers removed after surveillance no longer count.', 4, T), common4, C('more', 'Control more objectives than your opponent.', 4, P, r2), C('no-markers', 'No opponent operation markers remain on the battlefield.', 5, T, r2)] },
   Triangulation: { action: 'Triangulate: from round 2, once per turn start in Shooting with a unit in range of a non-HOME objective. At turn end, if the unit controls it, place your operation marker.', checks: [common4, C('one', 'Exactly one objective triangulated.', 3, T, { ...r2, group: 'triangulation' }), C('two', 'Exactly two objectives triangulated.', 6, T, { ...r2, group: 'triangulation' }), C('three', 'At least three objectives triangulated.', 10, T, { ...r2, group: 'triangulation' }), C('four-held', 'Control at least four objectives.', 10, B)] },
   'Extract Relic': { action: 'Sensor Sweep: once per turn in Shooting with a unit in range of a central objective. It completes at turn end if that unit controls the objective; remove one operation marker. Cannot start if only one marker remains.', checks: [C('sweep', 'A friendly unit performed a sensor sweep this turn.', 4, T), C('kill', 'Enemy unit that began the turn in objective range was destroyed.', 3, T), C('last-marker', 'Exactly one opponent marker remains in a terrain area with your unit and no enemy units.', 4, T), common4, C('last-marker-battle', 'Exactly one opponent marker remains in a terrain area with your unit and no enemy units.', 5, B)] },
   Sabotage: { action: 'Sabotage: in Shooting, unlimited friendly units in range of distinct non-HOME objectives can start. Each completes at turn end if that unit controls its objective.', checks: [C('actions', 'Each friendly unit completing Sabotage this turn.', 3, T, count), C('enemy-territory', 'Each of those units in range of an objective in opponent territory; additive.', 2, T, { ...count, cumulativeWith: 'actions' }), common4] },
   'Secure Asset': { action: 'Secure Asset: once per turn in Shooting with a friendly unit in range of a non-HOME objective. It completes at turn end if the unit controls that objective.', checks: [C('action', 'A unit secured the asset this turn.', 4, T), C('kill', 'Enemy unit that started this turn in range of a central objective was destroyed.', 2, T), common4, C('three', 'Control at least three objectives.', 4, P, r2)] },
   'Vanguard Operation': { action: 'Vanguard Operation: once per turn in Shooting with a unit in a terrain area in opponent territory. Completes at turn end if no enemy unit is in that terrain area.', checks: [C('action', 'A unit performed a Vanguard Operation this turn.', 4, T), C('kill', 'At least one enemy unit destroyed this turn.', 2, T), common4, enemyHome(10)] },
-  'Vital Link': { action: 'Maintain Control: once per turn in Shooting with a friendly unit in range of a central objective. At turn end, if that unit controls it, place your operation marker.', checks: [C('central', 'Control at least one central objective.', 2, T), C('markers', 'Each of your markers in range of one of those controlled central objectives; additive.', 1, T, { ...count, cumulativeWith: 'central' }), common4, C('central-command', 'One of those controlled non-HOME objectives is central; additive.', 4, P, { ...r2, cumulativeWith: 'hold' }), enemyHome(10)] },
-  'Death Trap': { action: 'Booby Trap: in Shooting, unlimited units in distinct untrapped terrain areas outside your deployment zone may immediately trap them. A unit can start in range of a non-HOME objective or inside that terrain area. Place an operation marker.', checks: [C('traps', 'Each terrain area trapped this turn.', 2, T, count), C('objective-traps', 'Each of those terrain areas that is an objective; additive.', 3, T, { ...count, cumulativeWith: 'traps' }), C('kill', 'Enemy unit that began this turn in a trapped terrain area was destroyed. Trap need not still be active at death.', 3, T), common4] },
+  'Vital Link': { action: 'Maintain Control: once per turn in Shooting with a friendly unit in range of a central objective. At turn end, if that unit controls it, place your operation marker.', checks: [C('central', 'Control at least one central objective.', 2, T), C('markers', 'Count each of your operation markers in range of any central objective you control. Add the VP to the control bonus.', 1, T, { ...count, cumulativeWith: 'central' }), common4, C('central-command', 'One of those controlled non-HOME objectives is central; additive.', 4, P, { ...r2, cumulativeWith: 'hold' }), enemyHome(10)] },
+  'Death Trap': { action: 'Booby Trap: in Shooting, unlimited units in distinct untrapped terrain areas outside your deployment zone may immediately trap them. A unit can start in range of a non-HOME objective or inside that terrain area. Place an operation marker.', checks: [C('traps', 'Each terrain area trapped this turn.', 2, T, count), C('objective-traps', 'Each of those terrain areas that is an objective; additive.', 3, T, { ...count, cumulativeWith: 'traps' }), C('kill', 'An enemy unit destroyed this turn started the turn in a terrain area that is trapped at scoring. You can set the trap after destroying the unit.', 3, T), common4] },
   'Delaying Action': { checks: [C('kills', 'Each enemy unit destroyed this turn.', 2, T, count), C('hold', 'Control at least one objective other than HOME objectives.', 4, P, r2), C('central-expansion', 'Control a central objective and an expansion objective.', 3, T, r2)] },
   'Locate and Deny': { rule: 'At battle start place five operation markers in terrain areas outside your deployment zone; if fewer exist, place one in each available area.', action: 'Sensor Sweep: once per turn in Shooting with a unit in range of a central objective. It completes at turn end if the unit controls it; remove one operation marker. Cannot start when only one remains.', checks: [C('kill', 'Enemy unit that began the turn in objective range was destroyed.', 4, T), C('last-marker', 'Exactly one of your markers remains in a terrain area with your unit and no enemy units.', 4, T), common4, C('last-marker-battle', 'Exactly one of your markers remains in a terrain area with your unit and no enemy units.', 5, B)] },
   Outmanoeuvre: { checks: [C('enemy-home', 'Control opponent HOME objective.', 10, T), C('held-first', 'Each controlled objective other than your HOME.', 4, T, { ...count, through: 1 }), C('held-middle', 'Each controlled objective other than your HOME.', 5, P, { ...count, from: 2, through: 3 }), C('held-late', 'Each controlled objective other than your HOME.', 6, T, { ...count, from: 4 })] },
-  'Smoke and Mirrors': { action: 'Decoy: in Shooting, unlimited units in range of distinct non-HOME objectives that are not decoyed can start. At turn end, if each unit controls its objective, place your operation marker.', checks: [C('decoyed', 'Each decoyed objective.', 2, T, count), C('enemy-territory', 'Each of those decoyed objectives in opponent territory; additive.', 2, T, { ...count, cumulativeWith: 'decoyed' }), common4, C('four-decoyed', 'At least four objectives decoyed.', 10, B)] },
+  'Smoke and Mirrors': { rule: 'Removing a Decoy operation marker also removes the decoyed status it granted.', action: 'Decoy: in Shooting, unlimited units in range of distinct non-HOME objectives that are not decoyed can start. At turn end, if each unit controls its objective, place your operation marker.', checks: [C('decoyed', 'Each decoyed objective.', 2, T, count), C('enemy-territory', 'Each of those decoyed objectives in opponent territory; additive.', 2, T, { ...count, cumulativeWith: 'decoyed' }), common4, C('four-decoyed', 'At least four objectives decoyed.', 10, B)] },
 }
 
 const slug = (name: string) => name.toLowerCase().replaceAll("'", '').replaceAll(' ', '-')
@@ -90,6 +90,12 @@ export type DuelPrimaryCommit = { playerId: string; round: number; activePlayerI
 export function duelPrimaryCommits(session: BattleSession): DuelPrimaryCommit[] {
   return getCauldronEventData<DuelPrimaryCommit>(session, 'DUEL_PRIMARY_REVIEWED')
 }
+// Warhammer Event Companion v1.3, p. 4. End-of-battle VP are separate from round five.
+export function duelPrimaryRoundVp(session: BattleSession, playerId: string): number {
+  return duelPrimaryCommits(session)
+    .filter((entry) => entry.playerId === playerId && entry.round === session.state.round && entry.window !== 'battle')
+    .reduce((sum, entry) => sum + entry.pointsAwarded, 0)
+}
 export function getDuelPrimaryCommit(session: BattleSession, playerId: string, window: DuelReviewWindow): DuelPrimaryCommit | undefined {
   return duelPrimaryCommits(session).find((entry) => entry.round === session.state.round && entry.playerId === playerId
     && entry.activePlayerId === session.state.activePlayerId && entry.window === window)
@@ -111,6 +117,11 @@ export function getDuelConditions(session: BattleSession, playerId: string, wind
           || (condition.window === 'either' && hasStartedOwnTurn))
   ))
 }
+// Vital Link can score several markers from a single yes/no control condition.
+// Counted bases still require at least as many items as their qualifying subset.
+export function requiredDuelBaseValue(conditions: DuelCondition[], baseId: string, value: number): number {
+  return conditions.find((condition) => condition.id === baseId)?.count ? value : Math.min(value, 1)
+}
 export function duelPrimaryPreview(session: BattleSession, playerId: string, window: DuelReviewWindow, selections: Record<string, number>) {
   const conditions = getDuelConditions(session, playerId, window)
   const groups = new Set<string>()
@@ -122,14 +133,16 @@ export function duelPrimaryPreview(session: BattleSession, playerId: string, win
       groups.add(condition.group)
     }
   }
-  for (const condition of conditions) if (condition.cumulativeWith && (selections[condition.id] ?? 0) > (selections[condition.cumulativeWith] ?? 0)) {
-    throw new Error('An additive condition cannot exceed its base condition.')
+  for (const { id, cumulativeWith } of conditions) {
+    if (!cumulativeWith) continue
+    const required = requiredDuelBaseValue(conditions, cumulativeWith, selections[id] ?? 0)
+    if (required > (selections[cumulativeWith] ?? 0)) throw new Error('An additive condition cannot exceed its base condition.')
   }
   const raw = conditions.reduce((sum, condition) => sum + condition.vp * (selections[condition.id] ?? 0), 0)
-  const scoredInRound = duelPrimaryCommits(session).filter((entry) => entry.playerId === playerId && entry.round === session.state.round)
-    .reduce((sum, entry) => sum + entry.pointsAwarded, 0)
+  const scoredInRound = duelPrimaryRoundVp(session, playerId)
   const score = session.state.players[playerId]?.score.primary ?? 0
-  return { raw, awarded: Math.max(0, Math.min(raw, 15 - scoredInRound, 45 - score)), scoredInRound }
+  const remaining = window === 'battle' ? 45 - score : Math.min(15 - scoredInRound, 45 - score)
+  return { raw, awarded: Math.max(0, Math.min(raw, remaining)), scoredInRound }
 }
 
 export function reviewDuelPrimary(session: BattleSession, playerId: string, window: DuelReviewWindow, selections: Record<string, number>): BattleSession {

@@ -37,3 +37,26 @@ test('official duel selects asymmetric matrix cards and scores the first turn', 
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false)
   } finally { await context.close() }
 })
+
+test('Strategic Commander is confirmed separately from Core CP on a phone', async ({ browser }) => {
+  const { context, page } = await phone(browser)
+  try {
+    await importTestArmy(page)
+    await setupCommanders(page)
+    await page.getByRole('combobox', { name: 'Force Disposition' }).nth(1).selectOption('disruption')
+    await setupBattlefield(page)
+    await page.getByRole('button', { name: 'Start locally' }).click()
+    await expect(page.getByRole('button', { name: 'Keep cards', exact: true })).toBeVisible()
+    await dismissSecondaryReveal(page)
+    await expect(page.locator('.duel-primary-panel').first()).toContainText('before the December 2026 update')
+    const bonus = page.getByRole('button', { name: 'Confirm Strategic Commander · +1 CP' })
+    if (!await bonus.isVisible()) await page.locator('summary').filter({ hasText: 'Check Strategic Commander' }).click()
+    await bonus.click()
+    await expect(bonus).toHaveCount(0)
+    await page.getByRole('button', { name: '+1 CP for both sides', exact: true }).click()
+    await expect(page.locator('.score-card__metric--cp strong')).toHaveText(['2', '1'])
+    await page.reload()
+    await expect(page.locator('.score-card__metric--cp strong')).toHaveText(['2', '1'])
+    await expect(bonus).toHaveCount(0)
+  } finally { await context.close() }
+})

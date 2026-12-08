@@ -3,12 +3,13 @@ import { deserializeBattleSession, dispatchBattleEvent, dispatchBattleEvents, se
 import type { BattleSession } from '../../domain/battle/types'
 import { authorizeSharedMutation } from '../../multiplayer/sharedEventPolicy'
 import type { SharedMembership } from '../../multiplayer/types'
+import { cauldronEvent } from './events'
 import { testArmy } from './cauldronTestUtils'
 import { OFFICIAL_SECONDARY_DEFINITIONS, OFFICIAL_SECONDARY_IDS } from './officialSecondaryDefinitions'
 import {
   acknowledgeOfficialWindow, assignOfficialGuards, canScoreOfficialSecondary, discardOfficialAtEndTurn, officialActionCount,
   officialPendingReviewPlayers, replaceOfficialSecondary, scoreOfficialSecondary, startOfficialSecondaryAction,
-  noteOfficialTarget,
+  noteOfficialTarget, officialActionStarts, officialAwards,
 } from './officialSecondary'
 import { createSecondaryRefillEvents, getRoundSecondaryVp, getSecondaryState } from './secondary'
 import { createCauldronGame } from './session'
@@ -71,6 +72,36 @@ describe('Chapter Approved Secondary deck', () => {
     expect(getSecondaryState(chosen)['p-a'].active[0].cardSpecificState).toMatchObject({ officialTargetUnitId: 'infantry', lastConfirmation: 'Four-model unit' })
     expect(() => noteOfficialTarget(chosen, 'p-a', 'OFFICIAL_BEACON', 'tank')).toThrow(/locked/)
   })
+  it('prevents scoring or replacing a destroyed Beacon even after reloading the battle', () => {
+    const chosen = noteOfficialTarget(game(['OFFICIAL_BEACON', 'OFFICIAL_NO_PRISONERS']), 'p-a', 'OFFICIAL_BEACON', 'tank')
+    const end = phase(dispatchBattleEvent(chosen, { type: 'TURN_STARTED', payload: { playerId: 'p-b' } }), 'END_TURN')
+    expect(canScoreOfficialSecondary(end, 'p-a', 'OFFICIAL_BEACON')).toBe(true)
+    const destroyed = dispatchBattleEvent(end, { type: 'UNIT_DESTROYED', payload: { playerId: 'p-a', unitId: 'tank' } })
+    const reopened = deserializeBattleSession(serializeBattleSession(destroyed))
+    expect(officialAwards(reopened, 'p-a', 'OFFICIAL_BEACON')).toEqual([])
+    expect(canScoreOfficialSecondary(reopened, 'p-a', 'OFFICIAL_BEACON')).toBe(false)
+    expect(() => scoreOfficialSecondary(reopened, 'p-a', 'OFFICIAL_BEACON', 5)).toThrow(/cannot score/)
+    expect(() => noteOfficialTarget(reopened, 'p-a', 'OFFICIAL_BEACON', 'infantry')).toThrow(/locked/)
+  })
+
+  it('keeps historical text-only Beacon choices manually scorable and locked', () => {
+    const legacy = dispatchBattleEvent(game(['OFFICIAL_BEACON', 'OFFICIAL_NO_PRISONERS']), cauldronEvent('SECONDARY_CARD_STATE_UPDATED', {
+      playerId: 'p-a', cardId: 'OFFICIAL_BEACON', patch: { lastConfirmation: 'The left squad' },
+    }))
+    const end = phase(dispatchBattleEvent(legacy, { type: 'TURN_STARTED', payload: { playerId: 'p-b' } }), 'END_TURN')
+    expect(() => noteOfficialTarget(end, 'p-a', 'OFFICIAL_BEACON', 'tank')).toThrow(/locked/)
+    expect(scoreOfficialSecondary(end, 'p-a', 'OFFICIAL_BEACON', 3).state.players['p-a'].score.secondary).toBe(3)
+  })
+
+  it('requires confirmation of the terrain area for Plunder, then records it with the action', () => {
+    const shooting = phase(game(['OFFICIAL_PLUNDER', 'OFFICIAL_NO_PRISONERS']), 'SHOOTING')
+    const start = (outside: boolean) => startOfficialSecondaryAction(shooting, 'p-a', 'OFFICIAL_PLUNDER', 'tank', 'Ruin A', { terrainWhollyOutsideOwnTerritory: outside })
+    expect(() => start(false)).toThrow(/terrain area/)
+    const started = start(true)
+    expect(officialActionStarts(started, 'p-a', 'OFFICIAL_PLUNDER')).toMatchObject([{ target: 'Ruin A', terrainWhollyOutsideOwnTerritory: true }])
+    expect(scoreOfficialSecondary(phase(started, 'END_TURN'), 'p-a', 'OFFICIAL_PLUNDER', 5).state.players['p-a'].score.secondary).toBe(5)
+  })
+
   it('contains 18 unique cards and exactly four Fixed options', () => {
     expect(OFFICIAL_SECONDARY_DEFINITIONS).toHaveLength(18)
     expect(new Set(OFFICIAL_SECONDARY_IDS).size).toBe(18)

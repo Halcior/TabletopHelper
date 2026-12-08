@@ -537,3 +537,7 @@
   .setup-mode-picker .format-badge { padding-inline: 3px; }
   .battle-mission-strip__metric { padding: 8px; }
 }
+
+.official-rules-notice { margin-block: 12px; max-width: 70ch; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.official-rules-notice p { margin: 4px 0; }
+.official-rules-notice a { color: var(--status-info); text-underline-offset: 3px; }

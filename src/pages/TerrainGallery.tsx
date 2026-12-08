@@ -54,7 +54,7 @@ export default function TerrainGallery() {
       <p className="terrain-provenance">{tr("Source page ")}{layout.page} · v{OFFICIAL_BOARD_SOURCE.version} {tr(" · verified ")}{OFFICIAL_BOARD_SOURCE.checkedAt}{tr(". Vector extraction; physical table check pending.")}</p>
       <p className="terrain-precision">{tr("Dimensions A–E are nominal. The Armageddon outlines include protrusions. Placement is read from the published diagram; frame scale discrepancy ")}{layout.frameAspectErrorPercent?.toFixed(2)}{tr("%. Use the source’s dimension callouts for final table measurement.")}</p>
       <div className="terrain-source-links"><a href={`${OFFICIAL_BOARD_SOURCE.url}#page=${layout.page}`} target="_blank" rel="noreferrer">{tr("Open source diagram · page ")}{layout.page}</a>
-        {doubles && <a href={`${OFFICIAL_SOURCES.doubles.url}#page=2`} target="_blank" rel="noreferrer">{tr("Doubles Companion v1.1 · page 2")}</a>}
+        {doubles && <a href={`${OFFICIAL_SOURCES.doubles.url}#page=2`} target="_blank" rel="noreferrer">{tr(`Doubles Companion v${OFFICIAL_SOURCES.doubles.version} · page 2`, "Doubles Companion v{0} · page 2")}</a>}
         <a href={OFFICIAL_SOURCES.footprints.url} target="_blank" rel="noreferrer">{tr("Armageddon footprint templates")}</a></div>
       <section className="panel terrain-inspector" aria-label={tr("Footprint measurements")}>
         <h3>{tr("Footprint measurements")}</h3>

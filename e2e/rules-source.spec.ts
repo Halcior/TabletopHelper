@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { importTestArmy, phone, chooseCauldronPreset, openCustomRules, setupRules, setupCommanders, setupBattlefield, selectPanel } from './helpers'
+import { OFFICIAL_SOURCES } from '../src/domain/battlefield/layouts'
+import { GW_DECEMBER_PREVIEW_URL, GW_MFM_URL } from '../src/rulesets/rulesSource'
 import { seedDesignBattles } from './ui2Fixtures'
 import fs from 'node:fs/promises'
 
@@ -17,12 +19,17 @@ test('recommended formats are explicit, house settings stay collapsed and custom
     const source = page.getByRole('region', { name: 'Rules Source', exact: true })
     await expect(source).toContainText('Official format')
     await expect(source).toContainText('Chapter Approved Duel 1v1')
+    const mapLink = source.getByRole('link', { name: `Event Companion v${OFFICIAL_SOURCES.event.version}` })
+    await expect(mapLink).toHaveAttribute('href', OFFICIAL_SOURCES.event.url)
+    await expect(source.getByRole('link', { name: 'Munitorum Field Manual' })).toHaveAttribute('href', GW_MFM_URL)
+    await expect(source.getByRole('link', { name: 'December rules preview' })).toHaveAttribute('href', GW_DECEMBER_PREVIEW_URL)
     await expect(page.getByLabel('Primary mode')).toBeHidden()
     await expect(page.locator('.setup-custom-settings')).not.toHaveAttribute('open', '')
     await screenshot(page, 'setup-duel-mobile')
 
     await page.getByRole('button', { name: /FFA 3/ }).click()
     await expect(source).toContainText('Community format')
+    await expect(mapLink).toHaveCount(0)
     await expect(source).toContainText('This is not an official GW format')
     await expect(source).toContainText('Balanced FFA v1')
     await expect(source).not.toContainText('Official format')
@@ -49,7 +56,8 @@ test('recommended formats are explicit, house settings stay collapsed and custom
     await setupRules(page)
     await page.getByRole('button', { name: /Doubles 2v2/ }).click()
     await expect(source).toContainText('Official format')
-    await expect(source).toContainText('GW Doubles v1.0')
+    await expect(mapLink).toBeVisible()
+    await expect(source.getByRole('link', { name: `GW Doubles v${OFFICIAL_SOURCES.doubles.version}` })).toHaveAttribute('href', OFFICIAL_SOURCES.doubles.url)
     await setupCommanders(page)
     await expect(page.getByLabel('Player name', { exact: true })).toHaveCount(4)
     await expect(page.getByRole('combobox', { name: 'Force Disposition', exact: true })).toHaveCount(2)

@@ -1,3 +1,4 @@
+import { commandCpRecordedThisTurn } from '../../domain/battle/commandCp'
 import type { BattleSession } from '../../domain/battle/types'
 import type { GuidanceReminder } from '../generic/guidance'
 import { getOperationalPlanState } from './operationalPlans'
@@ -5,19 +6,6 @@ import { getOfficialPrimaryId, isOfficialPrimary, OFFICIAL_PRIMARY_MISSIONS } fr
 import { getDuelMission, isDuelPrimary } from './duelPrimary'
 import { getCurrentRivalPlayerId } from './rivalRotation'
 import { isCauldronEndOfRound } from './session'
-
-function commandPointRecordedThisTurn(session: BattleSession): boolean {
-  let turnStartIndex = -1
-  for (let index = session.state.events.length - 1; index >= 0; index -= 1) {
-    if (session.state.events[index].type === 'TURN_STARTED') {
-      turnStartIndex = index
-      break
-    }
-  }
-  return session.state.events.slice(turnStartIndex + 1).some((event) => (
-    event.type === 'CP_GAINED' && event.payload.playerId === session.state.activePlayerId
-  ))
-}
 
 export function getCauldronReminders(session: BattleSession): GuidanceReminder[] {
   const activeId = session.state.activePlayerId
@@ -28,7 +16,7 @@ export function getCauldronReminders(session: BattleSession): GuidanceReminder[]
   const guided = session.setup.guidanceLevel === 'guided'
 
   if (session.state.phase === 'COMMAND') {
-    const cpRecorded = commandPointRecordedThisTurn(session)
+    const cpRecorded = commandCpRecordedThisTurn(session)
     const reminders: GuidanceReminder[] = [{
       id: 'command-cp',
       title: cpRecorded ? '+1 CP recorded' : 'Gain +1 CP',

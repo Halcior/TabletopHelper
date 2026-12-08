@@ -21,7 +21,8 @@ export function chronicleCopy(entry: ChronicleEntry, players?: Record<string, { 
   }
   const templates: Record<string, string> = {
     TURN_STARTED: '{0} turn started', TURN_ENDED: '{0} turn ended', ROUND_STARTED: 'Round {0} started', ROUND_ENDED: 'Round {0} ended',
-    CP_GAINED: '{0} gained {1} CP', CP_SPENT: '{0} spent {1} CP',
+    CP_GAINED: entry.event.type === 'CP_GAINED' && entry.event.payload.source === 'strategic-commander'
+      ? '{0} gained {1} CP · Strategic Commander' : '{0} gained {1} CP', CP_SPENT: '{0} spent {1} CP',
   }
   const template = templates[entry.event.type]
   if (template) return t(entry.description, template)

@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { testArmy } from '../../rulesets/cauldronFFA3/cauldronTestUtils'
 import { createCauldronGame, grantCommandPhaseCp } from '../../rulesets/cauldronFFA3/session'
 import { selectCommandPointRecordedThisTurn } from '../context/selectors'
-import { advancePhase, dispatchBattleEvent } from './engine'
+import { advancePhase, dispatchBattleEvent, dispatchBattleEvents } from './engine'
+import { strategicCommander } from './strategicCommander'
 import { doublesObjectiveController, doublesScorekeeperId, doublesTeamMembers } from './doubles'
 import { officialBoardDefinition } from '../battlefield/layouts'
 import { getSecondaryState } from '../../rulesets/cauldronFFA3/secondary'
-import { doublesSecondaryUnitChoices, startOfficialSecondaryAction } from '../../rulesets/cauldronFFA3/officialSecondary'
+import { canScoreOfficialSecondary, doublesSecondaryUnitChoices, noteOfficialTarget, startOfficialSecondaryAction } from '../../rulesets/cauldronFFA3/officialSecondary'
 import { cauldronEvent } from '../../rulesets/cauldronFFA3/events'
 import { getDuelMission } from '../../rulesets/cauldronFFA3/duelPrimary'
 import { BATTLE_PHASES, type DoublesSetup } from './types'
@@ -118,6 +119,23 @@ describe('GW Doubles team foundation', () => {
     expect(secondTeamTurn.state.players.c.cp).toBe(2)
   })
 
+  it('permits online paired CP after a team bonus and rejects partial, relabelled or repeated awards', () => {
+    const initial = battle()
+    const ally: SharedMembership = { roomId: 'room', roomCode: 'ABCDEF', battleId: initial.setup.gameId, playerId: 'b', clientId: 'phone-b', isHost: false }
+    const bonus = dispatchBattleEvent(initial, strategicCommander(initial.setup, initial.state)!.event)
+    expect(authorizeSharedMutation(initial, bonus, ally).allowed).toBe(true)
+    expect(selectCommandPointRecordedThisTurn(bonus)).toBe(false)
+    const grant = grantCommandPhaseCp(bonus)
+    expect(authorizeSharedMutation(bonus, grant, ally).allowed).toBe(true)
+    expect(grant.state.players.a.cp).toBe(2)
+    expect(grant.state.players.c.cp).toBe(1)
+    const awards = ['a', 'c'].map(playerId => ({ type: 'CP_GAINED' as const, payload: { playerId, amount: 1, source: 'core' as const } }))
+    expect(authorizeSharedMutation(bonus, dispatchBattleEvent(bonus, awards[0]), ally).allowed).toBe(false)
+    expect(authorizeSharedMutation(grant, dispatchBattleEvents(grant, awards), ally).allowed).toBe(false)
+    const falsePair = dispatchBattleEvents(bonus, awards.map(e => ({ ...e, payload: { ...e.payload, source: 'strategic-commander' } })))
+    expect(authorizeSharedMutation(bonus, falsePair, ally).allowed).toBe(false)
+  })
+
   it('routes both partners CP and VP to their one shared force score', () => {
     let session = battle()
     session = dispatchBattleEvent(session, { type: 'CP_GAINED', payload: { playerId: 'b', amount: 2 } })
@@ -167,6 +185,23 @@ describe('GW Doubles team foundation', () => {
   })
 
 
+  it('keeps Beacon locked to its owner when two teammates use identical unit IDs', () => {
+    let session = dispatchBattleEvent(battle(), cauldronEvent('SECONDARY_DRAWN', {
+      playerId: 'a', cardId: 'OFFICIAL_BEACON', round: 1, turn: 1,
+    }))
+    const partner = doublesSecondaryUnitChoices(session, 'a', false).find(choice => choice.playerId === 'b' && choice.unitId === 'tank')!
+    session = noteOfficialTarget(session, 'a', 'OFFICIAL_BEACON', partner.value)
+    session = dispatchBattleEvents(session, [
+      { type: 'TURN_STARTED', payload: { playerId: 'c' } },
+      { type: 'UNIT_DESTROYED', payload: { playerId: 'a', unitId: 'tank' } },
+      { type: 'PHASE_CHANGED', payload: { phase: 'END_TURN' } },
+    ])
+    expect(canScoreOfficialSecondary(session, 'a', 'OFFICIAL_BEACON')).toBe(true)
+    session = dispatchBattleEvent(session, { type: 'UNIT_DESTROYED', payload: { playerId: 'b', unitId: 'tank' } })
+    expect(canScoreOfficialSecondary(session, 'a', 'OFFICIAL_BEACON')).toBe(false)
+    expect(() => noteOfficialTarget(session, 'a', 'OFFICIAL_BEACON', JSON.stringify(['a', 'infantry']))).toThrow(/locked/)
+  })
+
   it('credits Plunder to the teammate unit actually selected, without ID collisions', () => {
     let session = battle()
     session = dispatchBattleEvent(session, cauldronEvent('SECONDARY_DRAWN', {
@@ -174,7 +209,8 @@ describe('GW Doubles team foundation', () => {
     }))
     session = dispatchBattleEvent(session, { type: 'PHASE_CHANGED', payload: { phase: 'SHOOTING' } })
     const partnerUnit = doublesSecondaryUnitChoices(session, 'a').find((choice) => choice.playerId === 'b' && choice.unitId === 'tank')!
-    session = startOfficialSecondaryAction(session, 'a', 'OFFICIAL_PLUNDER', partnerUnit.value, 'RUIN-2')
+    expect(() => startOfficialSecondaryAction(session, 'a', 'OFFICIAL_PLUNDER', partnerUnit.value, 'RUIN-2')).toThrow(/terrain area/)
+    session = startOfficialSecondaryAction(session, 'a', 'OFFICIAL_PLUNDER', partnerUnit.value, 'RUIN-2', { terrainWhollyOutsideOwnTerritory: true })
     const result = buildUnitPerformance(session)
     expect(result.units.find((unit) => unit.playerId === 'b' && unit.unitId === 'tank')?.completedMissionActions).toBe(1)
     expect(result.units.find((unit) => unit.playerId === 'a' && unit.unitId === 'tank')?.completedMissionActions).toBe(0)

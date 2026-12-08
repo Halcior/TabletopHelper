@@ -3,9 +3,10 @@ import { useState } from 'react'
 import type { BattleSession } from '../../domain/battle/types'
 import {
   DISPOSITION_NAMES, duelPrimaryPreview, getCauldronConfig, getDuelConditions, getDuelMission,
-  getDuelPrimaryCommit, type DuelCondition, type DuelReviewWindow,
+  getDuelPrimaryCommit, requiredDuelBaseValue, type DuelCondition, type DuelReviewWindow,
 } from '../../rulesets/cauldronFFA3'
 import { useBattleStore } from '../../stores/battleStore'
+import { GW_DECEMBER_PREVIEW_URL } from '../../rulesets/rulesSource'
 import { InfoDisclosure } from '../ui/InfoDisclosure'
 
 const WINDOW_LABEL: Record<DuelReviewWindow, string> = {
@@ -47,7 +48,10 @@ function DuelPrimaryForm({ session, playerId, window, editable, compact = false 
     setSelections((current) => {
       const next = { ...current, [condition.id]: value }
       if (condition.group && value) for (const other of conditions) if (other.group === condition.group && other.id !== condition.id) next[other.id] = 0
-      if (condition.cumulativeWith && value > (next[condition.cumulativeWith] ?? 0)) next[condition.cumulativeWith] = value
+      if (condition.cumulativeWith) {
+        const base = condition.cumulativeWith
+        next[base] = Math.max(next[base] ?? 0, requiredDuelBaseValue(conditions, base, value))
+      }
       if (!value) for (const other of conditions) if (other.cumulativeWith === condition.id) next[other.id] = 0
       return next
     })
@@ -64,6 +68,9 @@ function DuelPrimaryForm({ session, playerId, window, editable, compact = false 
 
   return <section className="panel turn-review-section duel-primary-panel">
     <div className="section-heading"><div><span className="eyebrow">{tr("11th edition Primary · ")}{disposition ? DISPOSITION_NAMES[disposition] : ''}</span><h2>{session.state.players[playerId]?.name}: {mission.name}</h2></div><strong>{session.state.players[playerId]?.score.primary ?? 0} {tr(" / 45 VP")}</strong></div>
+    {mission.name === 'Determined Acquisition' && <p className="context-note">
+      {tr('This card uses the scoring conditions from before the December 2026 update.')} <a href={GW_DECEMBER_PREVIEW_URL} target="_blank" rel="noreferrer">{tr('December rules preview')}</a>
+    </p>}
     <InfoDisclosure label={tr("Primary card & pairing layout")}>
     <p className="context-note">{tr("Your card from the Force Disposition matrix. Read the ")}<a href={mission.url} target="_blank" rel="noreferrer">{tr("full Primary card")}</a> {tr(" for exact wording. ")}{disposition && opponentDisposition && <>{tr("Open ")}<a href={`https://gdmissions.app/11th/layouts/${disposition}/${opponentDisposition}`} target="_blank" rel="noreferrer">{tr("the pairing layouts")}</a> {tr(" and select ")}{['A (1)', 'B (2)', 'C (3)'][(config.officialLayout ?? 1) - 1]} {tr(" to match your setup. ")}</>}{tr("The physical layout sets objectives and terrain. Each scoring window is locked after confirmation.")}</p>
     {compact && mission.rule && <p><strong>{tr('Special rule:')}</strong> {tr(mission.rule)}</p>}
@@ -72,9 +79,9 @@ function DuelPrimaryForm({ session, playerId, window, editable, compact = false 
     {!compact && mission.rule && <p><strong>{tr("Special rule:")}</strong> {tr(mission.rule)}</p>}
     {!compact && mission.action && <p><strong>{tr("Objective Action:")}</strong> {tr(mission.action)}</p>}
     {window ? <>
-      <h3>{tr(WINDOW_LABEL[window])} {tr(" · Battle Round ")}{session.state.round}</h3>
+      <h3>{tr(WINDOW_LABEL[window])}{window !== 'battle' && <>{tr(" · Battle Round ")}{session.state.round}</>}</h3>
       {session.state.round === 5 && window === 'turn' && <p className="context-note">{tr("In round 5, conditions normally scored at the end of Command score at the end of your turn instead.")}</p>}
-      {conditions.length === 0 && <p>{tr("No Primary conditions score in this window. Confirm it to close the turn.")}</p>}
+      {conditions.length === 0 && <p>{window === 'battle' ? tr('This mission has no end-of-battle bonus. Confirm 0 VP to continue.') : tr("No Primary conditions score in this window. Confirm it to close the turn.")}</p>}
       {conditions.map((condition) => <div className="centre-oc-row duel-primary-condition" key={condition.id}>
         <span><strong>{condition.vp} {tr(" VP")}{condition.count ? tr(' each') : ''}</strong><small>{tr(condition.label)}</small>{condition.group && <small>{tr("Choose one alternative · ")}{tr(condition.group)}</small>}</span>
         {reviewed ? <strong>{(reviewed.selections[condition.id] ?? 0) * condition.vp} {tr(" VP")}</strong> : condition.count ? <label>{tr("Count ")}<input type="number" min={0} max={20} step={1} value={selections[condition.id] ?? 0} disabled={!editable} onChange={(event) => change(condition, Number(event.target.value))} />

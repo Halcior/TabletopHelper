@@ -1,3 +1,4 @@
+import { commandCpRecordedThisTurn, isPairedCoreCpAction } from '../domain/battle/commandCp'
 import type { BattleEvent, BattleSession } from '../domain/battle/types'
 import { doublesScorekeeperId, onSameDoublesForce } from '../domain/battle/doubles'
 import { combatAttributionError } from '../domain/battle/combatAttribution'
@@ -199,17 +200,14 @@ export function authorizeSharedAction(
   const config = sessionBefore.setup.rulesetConfig
   const officialDuel = Boolean(config && typeof config === 'object' && 'primaryDeck' in config
     && config.primaryDeck === 'chapter-approved-duel')
-  const currentTurnIndex = sessionBefore.state.events.map((event) => event.type).lastIndexOf('TURN_STARTED')
-  const alreadyGranted = sessionBefore.state.events.slice(currentTurnIndex + 1)
-    .some((event) => event.type === 'CP_GAINED'
-      && sessionBefore.state.turnOrder.includes(event.payload.playerId))
   const pairedCoreCp = officialDuel
-    && sessionBefore.state.phase === 'COMMAND' && !alreadyGranted
+    && sessionBefore.state.phase === 'COMMAND'
     && doublesScorekeeperId(sessionBefore.setup, viewerPlayerId) === sessionBefore.state.activePlayerId
-    && events.length === sessionBefore.state.turnOrder.length
-    && events.every((event) => event.type === 'CP_GAINED' && event.payload.amount === 1)
-    && new Set(events.map((event) => event.type === 'CP_GAINED' ? event.payload.playerId : '')).size === sessionBefore.state.turnOrder.length
-    && events.every((event) => event.type === 'CP_GAINED' && sessionBefore.state.turnOrder.includes(event.payload.playerId))
+    && isPairedCoreCpAction(events, sessionBefore.state.turnOrder)
+    && !commandCpRecordedThisTurn(sessionBefore)
+  if (!pairedCoreCp && events.some(event => event.type === 'CP_GAINED' && event.payload.source === 'core')) {
+    return deny('Core CP must be granted to both sides once per Command phase.')
+  }
 
   const ffaRoundGrantPresent = events.some((event) => event.type === 'RULESET_EVENT'
     && event.payload.action === FFA_ROUND_CP_ACTION)
