@@ -27,6 +27,7 @@ export function describeBattleEvent(event: BattleEvent, setup: BattleSetup): str
     case 'TURN_ENDED': return `${playerName(setup, event.payload.playerId)} turn ended`
     case 'PHASE_CHANGED': return `Phase changed to ${event.payload.phase.replace('_', ' ').toLowerCase()}`
     case 'CP_GAINED': return `${playerName(setup, event.payload.playerId)} gained ${event.payload.amount} CP`
+      + (event.payload.source === 'strategic-commander' ? ' · Strategic Commander' : '')
     case 'CP_SPENT': return `${playerName(setup, event.payload.playerId)} spent ${event.payload.amount} CP`
     case 'SCORE_ADJUSTED': return `${playerName(setup, event.payload.playerId)} ${event.payload.category} ${event.payload.delta >= 0 ? '+' : ''}${event.payload.delta} VP`
     case 'STATE_CORRECTED': {

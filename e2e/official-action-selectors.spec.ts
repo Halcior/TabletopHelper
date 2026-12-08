@@ -100,7 +100,16 @@ for (const playerCount of [2, 3] as const) {
         await plunder.getByRole('combobox', { name: /Terrain area/ }).selectOption(terrainId)
         await expect(plunder.getByRole('button', { name: 'Start action in Shooting phase' })).toBeDisabled()
         await plunder.getByLabel('The entire terrain footprint is wholly outside own Territory, without touching its boundary').check()
-      } else await plunder.getByRole('textbox', { name: /Terrain area/ }).fill(terrainId)
+      } else {
+        const area = plunder.getByRole('textbox', { name: /Terrain area/ })
+        await area.fill('Alternative ruin')
+        const confirm = plunder.getByLabel('The selected terrain area is outside my territory.')
+        await confirm.check()
+        await area.fill(terrainId)
+        await expect(confirm).not.toBeChecked()
+        await expect(plunder.getByRole('button', { name: 'Start action in Shooting phase' })).toBeDisabled()
+        await confirm.check()
+      }
       await plunder.getByRole('button', { name: 'Start action in Shooting phase' }).click()
       await expect(plunder).toContainText('1 action(s) started this turn')
       const starts = await page.evaluate(async () => {

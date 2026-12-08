@@ -1,3 +1,4 @@
+import { commandCpRecordedThisTurn } from '../battle/commandCp'
 import type { UnitDefinition } from '../army/types'
 import { getActiveMissionActionForUnit, getPlayerTurnNumber, getUnitDefinition } from '../battle/missionActions'
 import type { BattleSession, PlayerState } from '../battle/types'
@@ -274,21 +275,7 @@ export function selectReactionPlayers(
 
 export function selectCommandPointRecordedThisTurn(session: BattleSession): boolean {
   if (session.setup.rulesetId === CAULDRON_RULESET_ID && usesBalancedFfaCp(session)) return ffaRoundCpRecorded(session)
-  let turnStartIndex = -1
-  for (let index = session.state.events.length - 1; index >= 0; index -= 1) {
-    if (session.state.events[index].type === 'TURN_STARTED') {
-      turnStartIndex = index
-      break
-    }
-  }
-  const gains = new Set(session.state.events.slice(turnStartIndex + 1)
-    .filter((event) => event.type === 'CP_GAINED')
-    .map((event) => event.payload.playerId))
-  const official = session.setup.rulesetConfig && typeof session.setup.rulesetConfig === 'object'
-    && 'primaryDeck' in session.setup.rulesetConfig
-    && session.setup.rulesetConfig.primaryDeck === 'chapter-approved-duel'
-  return (official ? session.state.turnOrder : [session.state.activePlayerId])
-    .every((playerId) => gains.has(playerId))
+  return commandCpRecordedThisTurn(session)
 }
 
 export function selectSecondaryBlockers(session: BattleSession, playerId = session.state.activePlayerId) {

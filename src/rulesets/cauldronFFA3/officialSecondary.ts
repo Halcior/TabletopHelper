@@ -5,7 +5,7 @@ import { cauldronEvent, getCauldronEventData } from './events'
 import { OFFICIAL_SECONDARY_BY_ID, type OfficialSecondaryDefinition } from './officialSecondaryDefinitions'
 import { secondaryStrategyFor } from './sessionConfig'
 import { getGameSecondaryVp, getRoundSecondaryVp, getSecondaryState, isOfficialSecondary, officialDrawEvents } from './secondary'
-import type { OfficialSecondaryConfirmation, OfficialSecondaryId } from './secondaryTypes'
+import type { OfficialSecondaryConfirmation, OfficialSecondaryId, SecondaryCardSpecificState } from './secondaryTypes'
 import {
   getOfficialSecondaryRival, isOfficialFfa, officialFfaAwards, officialPlayerUnits, officialTemptingTargets,
 } from './officialSecondaryFFA'
@@ -33,11 +33,38 @@ export function officialPendingChoices(session: BattleSession, playerId: string)
   }).map((card) => card.cardId as OfficialSecondaryId)
 }
 
+/** Event Companion v1.3, p. 4. A destroyed Beacon cannot be replaced.
+ * Legacy notes have no stable unit ID, so the table must still judge those. */
+export function beaconScoringBlock(session: BattleSession, playerId: string, choice?: SecondaryCardSpecificState): string | undefined {
+  if (isOfficialFfa(session)) return
+  const target = choice?.officialTargetUnitId
+  if (!target) return choice?.lastConfirmation ? undefined : 'Choose a Beacon unit before scoring.'
+  const force = session.setup.doubles?.forces.find((entry) => entry.captainPlayerId === playerId)
+  let owner = playerId
+  let unitId = target
+  if (force) {
+    // Match the exact [owner, unit] tuple emitted by doublesSecondaryUnitChoices.
+    // The usual picker hides casualties, so we must read the battle state directly.
+    const unavailable = 'The selected Beacon unit is unavailable on the battlefield.'
+    try {
+      const pair: unknown = JSON.parse(target)
+      if (!Array.isArray(pair) || pair.length !== 2 || !force.memberPlayerIds.includes(pair[0])
+        || typeof pair[1] !== 'string') return unavailable
+      owner = pair[0]
+      unitId = pair[1]
+    } catch { return unavailable }
+  }
+  const unit = session.state.players[owner]?.units[unitId]
+  if (unit?.destroyed) return 'The Beacon unit was destroyed. You cannot replace it or score this card. You can discard it at the end of your turn.'
+  if (!unit || unit.inReserve) return 'The selected Beacon unit is unavailable on the battlefield.'
+}
+
 export function canScoreOfficialSecondary(session: BattleSession, playerId: string, cardId: OfficialSecondaryId): boolean {
   if (!isOfficialSecondary(session) || session.state.phase !== 'END_TURN' || session.state.status !== 'active') return false
   if (officialWindowAcknowledged(session, playerId)) return false
   const card = getSecondaryState(session)[playerId]?.active.find((entry) => entry.cardId === cardId)
   if (!card) return false
+  if (cardId === 'OFFICIAL_BEACON' && beaconScoringBlock(session, playerId, card.cardSpecificState)) return false
   const definition = OFFICIAL_SECONDARY_BY_ID[cardId]
   const ownTurn = session.state.activePlayerId === playerId
   const lastTurn = session.state.round === session.state.maxRounds
@@ -57,6 +84,10 @@ export function canScoreOfficialSecondary(session: BattleSession, playerId: stri
 
 export function officialAwards(session: BattleSession, playerId: string, cardId: OfficialSecondaryId, confirmation: OfficialSecondaryConfirmation = {}): number[] {
   if (isOfficialFfa(session)) return officialFfaAwards(session, playerId, cardId, confirmation)
+  if (cardId === 'OFFICIAL_BEACON') {
+    const card = getSecondaryState(session)[playerId]?.active.find((entry) => entry.cardId === cardId)
+    if (beaconScoringBlock(session, playerId, card?.cardSpecificState)) return []
+  }
   const definition = OFFICIAL_SECONDARY_BY_ID[cardId]
   if (secondaryStrategyFor(session, playerId) !== 'fixed') {
     if (cardId === 'OFFICIAL_DISPLAY_OF_MIGHT') return [session.state.activePlayerId === playerId ? 2 : 5]
@@ -157,9 +188,11 @@ export function startOfficialSecondaryAction(session: BattleSession, playerId: s
     if (!state || state.destroyed || state.inReserve || state.battleShocked) throw new Error('Choose a living, eligible own unit on the battlefield.')
     unit = definition!.id
     if (cardId === 'OFFICIAL_CLEANSE' && session.state.objectives[target]?.type !== 'neutral') throw new Error('Cleanse requires a non-HOME objective in NML.')
-    if (cardId === 'OFFICIAL_PLUNDER' && confirmation.terrainWhollyOutsideOwnTerritory !== true) {
-      throw new Error('The entire terrain footprint must be wholly outside your Territory; the boundary counts as inside.')
-    }
+  }
+  if (cardId === 'OFFICIAL_PLUNDER' && confirmation.terrainWhollyOutsideOwnTerritory !== true) {
+    throw new Error(isOfficialFfa(session)
+      ? 'The entire terrain footprint must be wholly outside your Territory; the boundary counts as inside.'
+      : 'Confirm that the selected terrain area is outside your territory.')
   }
   const starts = officialActionStarts(session, playerId, cardId)
   if (starts.some((action) => action.unit.toLocaleLowerCase() === unit.trim().toLocaleLowerCase())) throw new Error('This unit already started this action this turn.')
@@ -169,7 +202,7 @@ export function startOfficialSecondaryAction(session: BattleSession, playerId: s
   }
   return dispatchBattleEvents(session, [cauldronEvent('SECONDARY_OFFICIAL_ACTION_STARTED', {
     playerId, cardId, turnKey: officialTurnKey(session), unit: unit.trim().slice(0, 100), target: target.trim().slice(0, 100),
-    ...(isOfficialFfa(session) && cardId === 'OFFICIAL_PLUNDER' ? { terrainWhollyOutsideOwnTerritory: true } : {}),
+    ...(cardId === 'OFFICIAL_PLUNDER' ? { terrainWhollyOutsideOwnTerritory: true } : {}),
   } satisfies OfficialActionStart)], { actorPlayerId: playerId })
 }
 

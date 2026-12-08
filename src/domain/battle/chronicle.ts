@@ -78,6 +78,7 @@ export function buildBattleChronicle(session: BattleSession): ChronicleEntry[] {
   }
   let pending: ChronicleEntry
   let objectiveBefore: string | null | undefined
+  let cpBefore = 0
   let scoreBefore = 0
   let skippedCorrection = false
   let scoreCategory: keyof GameState['players'][string]['score'] | undefined
@@ -89,6 +90,9 @@ export function buildBattleChronicle(session: BattleSession): ChronicleEntry[] {
         id: event.id, event, round: state.round, phase: state.phase, turnPlayerId: state.activePlayerId,
         playerIds: event.actorPlayerId ? [event.actorPlayerId] : [], category: 'other', highlight: false,
         description: describeBattleEvent(event, session.setup),
+      }
+      if (event.type === 'CP_GAINED' && event.payload.source === 'strategic-commander') {
+        cpBefore = state.players[event.payload.playerId]?.cp
       }
       pending.spatialCombat = spatialCombatBefore(state, event)
       if (event.type === 'UNIT_MAP_CHANGED') {
@@ -165,6 +169,10 @@ export function buildBattleChronicle(session: BattleSession): ChronicleEntry[] {
         pending.round = state.round
         pending.phase = state.phase
         pending.turnPlayerId = state.activePlayerId
+      }
+      if (event.type === 'CP_GAINED' && event.payload.source === 'strategic-commander'
+        && state.players[event.payload.playerId]?.cp === cpBefore) {
+        pending.description = 'Strategic Commander · duplicate or ineligible bonus ignored'
       }
       if (event.type === 'UNIT_MAP_CHANGED') delete pending.unitChange
       const change = pending.unitChange

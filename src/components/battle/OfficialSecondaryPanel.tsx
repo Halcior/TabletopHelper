@@ -5,7 +5,7 @@ import { doublesForceForPlayer } from '../../domain/battle/doubles'
 import { secondaryStrategyFor } from '../../rulesets/cauldronFFA3/sessionConfig'
 import { OFFICIAL_SECONDARY_BY_ID, officialFfaDescription } from '../../rulesets/cauldronFFA3/officialSecondaryDefinitions'
 import {
-  canScoreOfficialSecondary, officialAwards, officialRedrawReason,
+  beaconScoringBlock, canScoreOfficialSecondary, officialAwards, officialRedrawReason,
   officialWindowAcknowledged, officialWindowNeedsReview,
   officialTurnKey,
 } from '../../rulesets/cauldronFFA3/officialSecondary'
@@ -99,6 +99,7 @@ function OfficialSecondaryForm({ session, playerId, editable }: OfficialSecondar
         const note = card.cardSpecificState?.lastConfirmation
         const temptingTarget = cardId === 'OFFICIAL_A_TEMPTING_TARGET'
         const beacon = cardId === 'OFFICIAL_BEACON'
+        const beaconBlock = beacon ? beaconScoringBlock(session, playerId, card.cardSpecificState) : undefined
         const guardCard = cardId === 'OFFICIAL_BURDEN_OF_TRUST'
         const lockedChoice = ffa || beacon
         const lockedUnitId = card.cardSpecificState?.officialTargetUnitId
@@ -117,7 +118,7 @@ function OfficialSecondaryForm({ session, playerId, editable }: OfficialSecondar
         const choiceRequired = pendingGuards || (editable && command && (temptingTarget || beacon) && !note)
         const actionAvailable = editable && ownTurn && session.state.phase === 'SHOOTING' && missionAction
         const required = choiceRequired || canScore || Boolean(redraw) || canDiscard
-        const status = canScore && !ffa ? 'Needs Confirmation' : canScore && actualAward > 0 ? 'Ready to Score' : required ? 'Action Required' : definition.scoreAt === 'opponent' && ownTurn ? 'Awaiting Rival' : 'Active'
+        const status = beaconBlock && note ? 'Scoring unavailable' : canScore && !ffa ? 'Needs Confirmation' : canScore && actualAward > 0 ? 'Ready to Score' : required ? 'Action Required' : definition.scoreAt === 'opponent' && ownTurn ? 'Awaiting Rival' : 'Active'
         const description = ffa ? officialFfaDescription(cardId) : definition.description
         const firstSentence = ffa ? FFA_SCORING_BRIEF[cardId] : description.split(/(?<=[.!?])\s/)[0]
         const group = endTurn ? reviewGroup(cardId) : undefined
@@ -131,6 +132,7 @@ function OfficialSecondaryForm({ session, playerId, editable }: OfficialSecondar
           {displayNote && (temptingTarget || beacon) && <p className="secondary-card__progress">
             {tr(lockedChoice ? 'Locked choice: ' : 'Saved choice: ')}{displayNote}
           </p>}
+          {beaconBlock && (note || !command) && <p className="context-note">{tr(beaconBlock)}</p>}
           {ffa && endTurn && <small className="context-note">{canScore ? (awards.length ? tr('Eligible window · current recorded facts and confirmations support a VP award.') : tr('Eligible window · condition not met or table confirmations needed.')) : tr('No scoring available now · check the timing, previous review and card cap.')}</small>}
           {fixed && <p className="secondary-card__progress">{scoredOnCard} {tr(" / 20 VP scored on this card")}</p>}
           <details className="mission-card-details" open={required || actionAvailable || Boolean(expandedCards[cardId])} onToggle={(event) => { if (!required && !actionAvailable) { const open = event.currentTarget.open; setExpandedCards((current) => current[cardId] === open ? current : { ...current, [cardId]: open }) } }}>

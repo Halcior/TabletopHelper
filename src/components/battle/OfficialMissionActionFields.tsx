@@ -78,11 +78,11 @@ export function OfficialMissionActionFields({ session, playerId, cardId, editabl
         value={locationText} placeholder={tr("Location on the table")}
         onChange={(event) => { setLocationText(event.target.value); setOutsideTerritory(false) }}
       /></label>}
-      {ffa && !cleanse && <label className="review-check-row"><input type="checkbox" checked={outsideTerritory}
+      {!cleanse && <label className="review-check-row"><input type="checkbox" checked={outsideTerritory}
         onChange={(event) => setOutsideTerritory(event.target.checked)} />
-        <span>{tr("The entire terrain footprint is wholly outside own Territory, without touching its boundary")}</span>
+        <span>{tr(ffa ? "The entire terrain footprint is wholly outside own Territory, without touching its boundary" : "The selected terrain area is outside my territory.")}</span>
       </label>}
-      <button type="button" disabled={!units.some((unit) => unit.value === unitId) || !targetValid || (ffa && !cleanse && !outsideTerritory)}
+      <button type="button" disabled={!units.some((unit) => unit.value === unitId) || !targetValid || (!cleanse && !outsideTerritory)}
         onClick={submit}>{tr("Start action in Shooting phase")}</button>
     </>}
   </div>

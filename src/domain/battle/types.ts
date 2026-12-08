@@ -172,7 +172,7 @@ export type BattleEvent = BattleEventMetadata & (
   | { type: 'TURN_STARTED'; payload: { playerId: string } }
   | { type: 'TURN_ENDED'; payload: { playerId: string } }
   | { type: 'PHASE_CHANGED'; payload: { phase: BattlePhase } }
-  | { type: 'CP_GAINED'; payload: { playerId: string; amount: number } }
+  | { type: 'CP_GAINED'; payload: { playerId: string; amount: number; source?: 'core' | 'strategic-commander'; turnId?: string } }
   | { type: 'CP_SPENT'; payload: { playerId: string; amount: number } }
   | { type: 'SCORE_ADJUSTED'; payload: { playerId: string; category: ScoreCategory; delta: number } }
   | { type: 'STATE_CORRECTED'; payload: { correction: BattleCorrection; reason: string; quickUndo?: { expectedLastEventId: string; actionId: string; expectedBaselineEventIds?: string[] } } }

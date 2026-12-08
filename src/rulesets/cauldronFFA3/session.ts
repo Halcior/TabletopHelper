@@ -1,3 +1,4 @@
+import { commandCpRecordedThisTurn } from '../../domain/battle/commandCp'
 import {
   createBattleSession,
   dispatchBattleEvents,
@@ -191,14 +192,13 @@ export function grantCommandPhaseCp(session: BattleSession): BattleSession {
     throw new Error('Core CP is recorded during an active Command phase.')
   if (usesBalancedFfaCp(session)) throw new Error('FFA Core CP is automatically granted to all players at the start of each Battle Round.')
   const activeId = session.state.activePlayerId
-  const recipients = isDuelPrimary(session) ? session.state.turnOrder : [activeId]
-  const lastTurnIndex = session.state.events.map((event) => event.type).lastIndexOf('TURN_STARTED')
-  const eventsThisTurn = session.state.events.slice(lastTurnIndex + 1)
-  if (eventsThisTurn.some((event) => event.type === 'CP_GAINED' && recipients.includes(event.payload.playerId)))
+  const paired = isDuelPrimary(session)
+  const recipients = paired ? session.state.turnOrder : [activeId]
+  if (commandCpRecordedThisTurn(session))
     throw new Error('Core CP has already been recorded in this Command phase.')
   return dispatchBattleEvents(session, recipients.map((playerId) => ({
     type: 'CP_GAINED' as const,
-    payload: { playerId, amount: 1 },
+    payload: { playerId, amount: 1, ...(paired ? { source: 'core' as const } : {}) },
   })), { actorPlayerId: activeId })
 }
 

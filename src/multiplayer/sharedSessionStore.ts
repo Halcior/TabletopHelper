@@ -367,7 +367,13 @@ function startSyncLoop(inspection: SharedRoomInspection, membership: SharedMembe
   const savedOutbox = readSharedOutbox(storage(), membership)
   stopSyncLoop()
   baseSnapshot = inspection.room.sessionSnapshot
-  const retryable = savedOutbox ?? (localSession
+  // Start metadata and IndexedDB are persisted separately. A cached Start
+  // timestamp can outlive the roster snapshot and leave an empty lobby on disk.
+  const rosterMatches = !inspection.room.bringYourArmy || !inspection.room.startedAt
+    || baseSnapshot.setup.players.every(({ id, armyId }) =>
+      armyId && localSession?.setup.armies[armyId]
+      && localSession.setup.players.some(player => player.id === id && player.armyId === armyId))
+  const retryable = savedOutbox ?? (localSession && rosterMatches
     ? findRetryableLocalEvents(baseSnapshot, localSession, membership.playerId) : [])
   for (const event of [...retryable, ...fromMemory]) pendingLocalEvents.set(event.id, event)
   setSharedRuntimeMembership(membership)
@@ -393,7 +399,7 @@ function startSyncLoop(inspection: SharedRoomInspection, membership: SharedMembe
     checkpointOutbox(() => appendSharedOutbox(storage(), membership, unrecorded))
   }
 
-  const keepCachedBattle = localSession && cachedStarted && cachedStarted === inspection.room.startedAt
+  const keepCachedBattle = localSession && rosterMatches && cachedStarted && cachedStarted === inspection.room.startedAt
   const initialSession = keepCachedBattle
     ? replayCachedOutbox(localSession, [...pendingLocalEvents.values()])
     : rehydrateBattleSession(inspection.room.sessionSnapshot)

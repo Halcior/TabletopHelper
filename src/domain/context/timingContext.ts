@@ -1,3 +1,4 @@
+import { isPairedCoreCpAction } from '../battle/commandCp'
 import { buildBattleChronicle } from '../battle/chronicle'
 import type { BattleEvent, BattleSession } from '../battle/types'
 import type { ReactionContext, TimingTrigger } from '../stratagems/types'
@@ -129,10 +130,10 @@ function preservesPreviousTiming(group: readonly BattleEvent[], session: BattleS
   if (group.every((event) => !event.undoable)) return true
   if (
     session.state.phase === 'COMMAND'
-    && group.every((event) => (
+    && (isPairedCoreCpAction(group, session.state.turnOrder) || group.every((event) => (
       event.type === 'CP_GAINED'
       && event.payload.playerId === session.state.activePlayerId
-    ))
+    )))
   ) return true
   return group.every((event) => (
     event.type === 'CP_SPENT'

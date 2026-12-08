@@ -12,7 +12,7 @@ import {
   type PlanConfirmation,
   isDuelPrimary,
   getDuelPrimaryCommit,
-  duelPrimaryCommits,
+  duelPrimaryRoundVp,
   hasDuelBattleReady,
 } from '../../rulesets/cauldronFFA3'
 import { useBattleStore } from '../../stores/battleStore'
@@ -88,10 +88,9 @@ function DuelEndRoundReview({ session, onCancel, onConfirm, sharedBattle }: {
   const waitingFor = battleReviewPending
     .filter((id) => id !== session.state.activePlayerId)
     .map((id) => doublesForceForPlayer(session.setup, id)?.name ?? session.state.players[id].name)
-  const previous = duelPrimaryCommits(session).filter((entry) => entry.round === session.state.round)
   return <main className="battle-content round-review">
-    <div className="round-review__intro"><span className="eyebrow">{tr("Battle Round ")}{session.state.round}</span><h1>{last ? tr('End of battle') : tr('Primary round summary')}</h1><p>{tr("Each Primary was confirmed at its own Command or turn-end window. Both players may earn at most 15 Primary VP this round and 45 over the battle.")}</p></div>
-    <div className="round-review-grid">{session.state.turnOrder.map((id) => <section className="panel primary-review-card" key={id}><h2>{session.state.players[id].name}</h2><strong>{previous.filter((entry) => entry.playerId === id).reduce((total, entry) => total + entry.pointsAwarded, 0)} {tr(" / 15 VP this round")}</strong><p>{session.state.players[id].score.primary} {tr(" / 45 VP Primary")}</p></section>)}</div>
+    <div className="round-review__intro"><span className="eyebrow">{tr("Battle Round ")}{session.state.round}</span><h1>{last ? tr('End of battle') : tr('Primary round summary')}</h1><p>{last ? tr("End-of-battle Primary VP are separate from the 15 VP round limit. The 45 VP battle limit still applies.") : tr("Each Primary was confirmed at its own Command or turn-end window. Both players may earn at most 15 Primary VP this round and 45 over the battle.")}</p></div>
+    <div className="round-review-grid">{session.state.turnOrder.map((id) => <section className="panel primary-review-card" key={id}><h2>{session.state.players[id].name}</h2><strong>{duelPrimaryRoundVp(session, id)} {tr(" / 15 VP this round")}</strong><p>{session.state.players[id].score.primary} {tr(" / 45 VP Primary")}</p></section>)}</div>
     {last && <>
       {sharedBattle && waitingFor.length > 0 && <section className="panel turn-review-section" role="status"><strong>{tr('End-of-battle Primary pending')}</strong><p>{waitingFor.join(', ')}</p></section>}
       {session.state.turnOrder.map((id) => <DuelPrimaryPanel key={id} session={session} playerId={id} window="battle" editable={!sharedBattle || id === session.state.activePlayerId} compact />)}

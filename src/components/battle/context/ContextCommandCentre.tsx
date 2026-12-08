@@ -2,6 +2,7 @@ import { t as tr } from '../../../features/i18n/locale'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { StartMissionActionInput } from '../../../domain/battle/missionActions'
 import type { BattleEventInput, BattleSession } from '../../../domain/battle/types'
+import { strategicCommander } from '../../../domain/battle/strategicCommander'
 import { doublesScorekeeperId } from '../../../domain/battle/doubles'
 import type { BattleContext, ContextAction, ContextItem } from '../../../domain/context'
 import { getCurrentRivalPlayerId, isDuelPrimary } from '../../../rulesets/cauldronFFA3'
@@ -106,6 +107,7 @@ export function ContextCommandCentre({
   const [expanded, setExpanded] = useState(false)
   const playerId = session.state.activePlayerId
   const viewerControlsTurn = !sharedMode || Boolean(viewerPlayerId && doublesScorekeeperId(session.setup, viewerPlayerId) === playerId)
+  const commander = viewerControlsTurn ? strategicCommander(session.setup, session.state) : undefined
   const rivalPlayerId = getCurrentRivalPlayerId(session, playerId)
   const secondary = getSecondaryState(session)[playerId]
   const pendingChoice = getPendingEliminationChoice(session, playerId)
@@ -217,6 +219,13 @@ export function ContextCommandCentre({
           : <span className="context-clear">{tr("Safe to advance")}</span>}
     </div>
 
+    {commander && <details className="info-disclosure" key={commander.event.payload.turnId} open={commander.listed}>
+      <summary>{commander.name} · {tr('Check Strategic Commander (+1 CP)')}</summary>
+      <div className="info-disclosure__content">
+        <p>{tr('Confirm that your Warlord has Strategic Commander, was on the battlefield at the start of this Command phase and has not already earned this bonus.')}</p>
+        <button type="button" onClick={() => dispatch(commander.event)}>{tr('Confirm Strategic Commander · +1 CP')}</button>
+      </div>
+    </details>}
     {visibleSections.map((section) => <section className={`context-section context-section--${section.id}`} key={section.id}>
       <h3 className={visibleSections.length === 1 ? 'sr-only' : undefined}>{tr(section.title)}</h3>
       <div className="context-item-list">{section.items.map((item) => {

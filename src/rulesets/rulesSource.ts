@@ -3,6 +3,9 @@ import { CAULDRON_RULESET_ID, CAULDRON_RULESET_VERSION } from './cauldronFFA3/co
 import { getCauldronConfig } from './cauldronFFA3/sessionConfig'
 import type { CauldronMode, PrimaryDeck, SecondaryDeck } from './cauldronFFA3/types'
 
+export const GW_DECEMBER_PREVIEW_URL = 'https://www.warhammer-community.com/en-gb/articles/1hsti6ax/warhammer-40000-december-core-rules-updates-this-week/'
+export const GW_MFM_URL = 'https://mfm.warhammer-community.com/'
+
 type RulesSelection = { mode: CauldronMode; primaryDeck?: PrimaryDeck; secondaryDeck?: SecondaryDeck }
 
 export type RulesPresentation = {
@@ -31,7 +34,7 @@ export function describeRules({ mode, primaryDeck = 'cauldron', secondaryDeck = 
       : mode === 'ffa3' ? primaryDeck === 'chapter-approved-ffa' ? secondaryDeck === 'chapter-approved' ? 'Recommended House Format · FFA 3' : 'Custom FFA 3' : 'Cauldron FFA 3'
       : 'Cauldron Duel 1v1',
     description: official
-      ? mode === 'doubles2v2' ? 'GW Doubles v1.0. Two shared forces, with one CP pool, VP score and Secondary deck per team.'
+      ? mode === 'doubles2v2' ? 'Each team shares one CP pool, VP score and Secondary deck.'
         : 'GW / Chapter Approved Duel. Choose Force Dispositions, then a matching battlefield layout.'
       : mode === 'ffa3' ? `Custom / Community. Three-player FFA uses house rules${secondaryDeck === 'chapter-approved' ? '; Chapter Approved cards are adapted with Rival targeting' : ' with the Cauldron Secondary deck'}. This is not an official GW format.`
         : 'Custom / Community. Cauldron scoring and any mixed mission decks use house rules.',

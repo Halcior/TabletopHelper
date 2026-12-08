@@ -74,6 +74,9 @@ async function newLobby(page: Page, mode = 'duel') {
   await expect(page.getByRole('region', { name: 'Commanders' })).not.toBeVisible()
   await page.getByRole('button', { name: /Create .* lobby/ }).click()
   await expect(page.getByText('Waiting room', { exact: true })).toBeVisible()
+  const notice = page.getByRole('region', { name: 'Your player settings' }).getByRole('link', { name: 'Munitorum Field Manual' })
+  if (mode === 'ffa3') await expect(notice).toHaveCount(0)
+  else await expect(notice).toHaveAttribute('href', 'https://mfm.warhammer-community.com/')
   const hostSnapshot = await page.evaluate(async () =>
     (await import('/src/multiplayer/sharedSessionStore.ts')).useSharedSessionStore.getState().inspection?.room.sessionSnapshot)
   expect(hostSnapshot?.setup.armies).toEqual({})
