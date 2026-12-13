@@ -8,6 +8,12 @@ const buildSha =
   process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA ?? 'local'
 
 export default defineConfig({
+  // The redesign review URL must never inherit shared backend credentials.
+  // Exclude them from both import.meta.env and individual replacements.
+  envPrefix: process.env.VERCEL_ENV === 'preview' &&
+    process.env.VERCEL_GIT_COMMIT_REF === 'feature/tabletophelper-redesign-v2'
+    ? 'TABLETOP_ISOLATED_PREVIEW_'
+    : 'VITE_',
   plugins: [
     react(),
     {
