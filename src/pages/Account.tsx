@@ -82,14 +82,18 @@ export default function Account() {
   }
   return (
     <div className="page-shell narrow-page account-page">
-      <Link to="/armies">{tr("← My Armies")}</Link>
+      <Link className="account-back" to="/armies">{tr("← My Armies")}</Link>
       <section className="page-intro">
         <span className="eyebrow">{tr("Optional cloud sync")}</span>
         <h1>{tr("My Account")}</h1>
         <p>
           {tr(" Use TabletopHelper as a guest, or sign in to sync your private army lists across devices. ")}</p>
       </section>
-      <section className="panel account-panel"><LanguageSettings /><Link className="button" to="/archive">{tr("Battle Archive & Statistics")}</Link><Link className="button" to="/campaigns">{tr("Narrative Campaigns")}</Link></section>
+      <section className="account-preferences">
+        <LanguageSettings />
+        <Link className="button" to="/archive">{tr("Battle Archive & Statistics")}</Link>
+        <Link className="button" to="/campaigns">{tr("Narrative Campaigns")}</Link>
+      </section>
       {(error || authError) && (
         <p role="alert" className="alert alert--danger">
           {tr(error) || tr(authError)}

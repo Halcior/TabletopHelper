@@ -19,7 +19,7 @@
 .roster-fields {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1rem;
+  gap: 12px;
   margin: 1rem 0;
 }
 .roster-filters label,
@@ -64,7 +64,7 @@
 .roster-status {
   padding: 0.15rem 0.6rem;
   border: 1px solid currentColor;
-  border-radius: 1rem;
+  border-radius: var(--radius-sm);
   text-transform: capitalize;
   font-size: 0.8rem;
 }
@@ -86,8 +86,8 @@
   align-items: center;
   padding: 0.8rem 1rem;
   border: 1px solid #bba46c66;
-  background: #151a21;
-  border-radius: 0.6rem;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
 }
 .local-import-notice {
   max-width: 1200px;
@@ -95,7 +95,7 @@
 }
 .roster-editor-toolbar {
   position: sticky;
-  top: 72px;
+  top: var(--app-header-height);
   z-index: 9;
   display: flex;
   flex-wrap: wrap;
@@ -103,9 +103,9 @@
   justify-content: space-between;
   align-items: center;
   padding: 0.8rem;
-  background: #111820f5;
+  background: var(--surface);
   border: 1px solid #c3a66b80;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-sm);
   margin: 1rem 0;
   box-shadow: 0 6px 20px #0006;
 }
@@ -114,7 +114,7 @@
   color: #e2c890;
   background: #b5903b10;
   border: 1px solid #b5903b55;
-  border-radius: 0.6rem;
+  border-radius: var(--radius-sm);
 }
 .roster-warning ul {
   padding-left: 1.2rem;
@@ -143,7 +143,8 @@
 .roster-card-grid summary,
 .account-panel summary {
   cursor: pointer;
-  padding: 0.5rem 0;
+  min-height: 44px;
+  padding: 0.65rem 0;
 }
 .roster-unit details p {
   overflow-wrap: anywhere;
@@ -184,15 +185,6 @@
   }
 }
 @media (max-width: 600px) {
-  .app-header nav {
-    gap: 0.2rem;
-  }
-  .app-header nav a {
-    padding: 0.5rem;
-  }
-  .app-header .brand {
-    font-size: 0.95rem;
-  }
   .local-import-notice {
     margin: 0.7rem;
   }
@@ -204,11 +196,36 @@
     padding: 1rem;
   }
 }
-@media (max-width: 460px) {
-  .app-header .brand > span:last-child {
-    display: none;
-  }
-  .app-header nav a {
-    min-width: 44px;
-  }
+
+
+.roster-import .page-intro { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.roster-import .page-intro .eyebrow { flex-basis: 100%; }
+.roster-import .page-intro h1 { margin: 0; }
+.import-library-link, .account-back { display: inline-flex; min-height: 44px; align-items: center; }
+.file-drop .app-icon, .empty-state > .app-icon { color: var(--gold); width: 36px; height: 36px; }
+.file-drop--compact { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; text-align: left; min-height: 0; padding: 12px; }
+.file-drop--compact input { flex: 1 1 240px; margin: 0; }
+.import-submit { position: sticky; z-index: 3; top: calc(var(--app-header-height) + 4px); margin-block: 12px; }
+.preview-unit-list .import-unit { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.import-unit > strong { color: var(--gold); font-variant-numeric: tabular-nums; }
+.import-unit .unit-portrait { width: 44px; height: 44px; }
+.roster-unit-search { display: grid; gap: 6px; margin-top: 16px; }
+.roster-card-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: auto; }
+.roster-card-actions > :first-child, .roster-card-actions > .button--gold { grid-column: 1/-1; }
+.roster-card-actions > :last-child { grid-column: 2; }
+.roster-card-actions .button--gold { grid-row: 1; }
+.roster-card-grid .roster-card-title h2 { font: 700 1.65rem/1.1 var(--font-display); margin-bottom: 4px; }
+.roster-card-grid .library-card:has(.army-banner) .roster-card-title p:first-of-type { display: none; }
+.roster-card-grid .army-banner__copy > :is(span:not(.eyebrow),small) { display:none; }
+.roster-card-grid .army-banner__copy { justify-content: end; min-height: 130px; }
+.roster-card-facts strong, .roster-editor-toolbar > strong { color: var(--gold); font-variant-numeric: tabular-nums; }
+.roster-card-grid .library-card > small { color: var(--muted); }
+.account-preferences { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding-block: 16px; border-block: 1px solid var(--border); }
+.account-preferences label { flex: 1; }
+@media (max-width: 699px) {
+  .roster-filters { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .roster-filters > :first-child { grid-column: 1 / -1; }
+  .account-preferences > * { flex-basis: 100%; }
+  .account-preferences .language-settings { flex-basis: 100%; }
+  .roster-card-grid { grid-template-columns: minmax(0, 1fr); }
 }

@@ -32,6 +32,7 @@ export default function ArmyEditor() {
   const [unitPhotos, setUnitPhotos] = useState<
     [UnitDefinition, UnitDefinition][]
   >([])
+  const [unitFilter, setUnitFilter] = useState('')
   const [dirty, setDirty] = useState(false)
   useBeforeUnload((event) => {
     if (dirty) {
@@ -361,9 +362,15 @@ export default function ArmyEditor() {
           )}
         </section>
       )}
+      <label className="roster-unit-search">
+        {tr('Search units')}
+        <input type="search" value={unitFilter} onChange={(event) => setUnitFilter(event.target.value)} />
+      </label>
       <section className="roster-unit-list" aria-label={tr("Roster units")}>
+        {unitFilter && !draft.units.some(unit => unit.name.toLocaleLowerCase().includes(unitFilter.trim().toLocaleLowerCase())) &&
+          <p role="status">{tr('No matching units.')}</p>}
         {draft.units.map((u, index) => (
-          <article className="panel roster-unit" key={u.id}>
+          <article className="panel roster-unit" key={u.id} hidden={!u.name.toLocaleLowerCase().includes(unitFilter.trim().toLocaleLowerCase())}>
             <div className="roster-unit-heading">
               <UnitPortrait army={draft} unit={u} />
               <div>

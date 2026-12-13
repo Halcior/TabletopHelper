@@ -1,5 +1,7 @@
 import { t as tr } from '../features/i18n/locale'
 import { useState, type ChangeEvent } from 'react'
+import { AppIcon } from '../components/AppIcon'
+import { UnitPortrait } from '../features/factionVisuals/components'
 import { Link } from 'react-router-dom'
 import type { Army } from '../domain/army/types'
 import { NewRecruitImporter, type ImportResult } from '../importers/newRecruit'
@@ -63,17 +65,18 @@ export default function ArmyImport() {
   const unitNames = new Map(preview?.army.units.map((unit) => [unit.id, unit.name]) ?? [])
   const attachedUnitName = (id: string) => unitNames.get(id) ?? 'Unknown attached unit'
   return (
-    <div className="page-shell narrow-page">
+    <div className="page-shell narrow-page roster-import">
       <section className="page-intro">
         <span className="eyebrow">{tr("Army Library")}</span>
         <h1>{tr("Import New Recruit")}</h1>
-        <Link to="/armies">{tr("My Armies →")}</Link>
-        <p>{tr("Choose a New Recruit JSON export and review your roster before saving. Import as many armies as you need without leaving this page, then set up your battle.")}</p>
+        <Link className="import-library-link" to="/armies">{tr("My Armies →")}</Link>
+        {!preview && !lastSaved && <p>{tr("Choose a New Recruit JSON export and review your roster before saving. Import as many armies as you need without leaving this page, then set up your battle.")}</p>}
       </section>
 
-      <label className="file-drop">
+      <label className={preview ? "file-drop file-drop--compact" : "file-drop"}>
+        <AppIcon name="import" />
         <span>{savedThisVisit.length > 0 ? tr('Choose another New Recruit JSON') : tr('Choose New Recruit JSON')}</span>
-        <small>{tr("New Recruit or TabletopHelper JSON. Photos stay on this device.")}</small>
+        {!preview && <small>{tr("New Recruit or TabletopHelper JSON. Photos stay on this device.")}</small>}
         <input type="file" accept=".json,application/json" onChange={(event) => void handleFile(event)} disabled={saving} />
       </label>
       {error && <div className="alert alert--danger" role="alert">{tr(error)}</div>}
@@ -114,9 +117,11 @@ export default function ArmyImport() {
               {preview.warnings.map((warning) => <li key={`${warning.code}-${warning.selectionId ?? warning.message}`}>{tr(warning.message)}</li>)}
             </ul></div>
           )}
+          <button className="button button--gold button--wide import-submit" disabled={saving} onClick={() => void acceptArmy()}>{saving ? tr('Saving…') : tr('Save army')}</button>
           <div className="preview-unit-list">
             {preview.army.units.map((unit) => (
-              <article key={unit.id}>
+              <article key={unit.id} className="import-unit">
+                <UnitPortrait unit={unit} army={preview.army} />
                 <div><strong>{unit.name}</strong><span>{unit.startingModels} {unit.startingModels === 1 ? tr('model') : tr('models')}{unit.isWarlord ? tr(' · Warlord') : ''}</span>
                   {unit.leaderOfUnitId && <span>{tr("Leads: ")}{attachedUnitName(unit.leaderOfUnitId)}</span>}
                   {unit.ledByUnitIds.length > 0 && <span>{tr("Led by: ")}{unit.ledByUnitIds.map(attachedUnitName).join(', ')}</span>}
@@ -125,7 +130,7 @@ export default function ArmyImport() {
               </article>
             ))}
           </div>
-          <button className="button button--gold button--wide" disabled={saving} onClick={() => void acceptArmy()}>{saving ? tr('Saving…') : tr('Save army')}</button>
+
         </section>
       )}
 
