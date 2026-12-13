@@ -570,7 +570,7 @@ function BattleDashboardView({ battleId }: { battleId?: string }) {
             {!sharedBattle && <button type="button" className="quick-undo" title={tr("Undo last action")} aria-label={tr("Undo")} disabled={!canUndo(session.state)} onClick={undo}>
               <AppIcon name="undo" /><span>{tr("Undo")}</span>
             </button>}
-            <button type="button" className="battle-damage-trigger" onClick={() => setDamageSelection('default')}><AppIcon name="target" />{tr("Damage")}</button>
+            <button type="button" className="battle-damage-trigger" aria-label={tr("Damage")} title={tr("Damage")} onClick={() => setDamageSelection('default')}><AppIcon name="target" /><span>{tr("Damage")}</span></button>
             <button
               className="button--gold next-phase"
               disabled={!canControlTurn}

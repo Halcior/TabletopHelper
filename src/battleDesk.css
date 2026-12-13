@@ -1,6 +1,7 @@
 /* Live session frame. Child modules own their content and player colours. */
 @media screen {
   .battle-page {
+    container: battle / inline-size;
     --gutter: clamp(12px, 3.6vw, 32px);
     --battle-nav-height: max(62px, 3.875rem);
     --battle-action-height: max(72px, 4.5rem);
@@ -188,6 +189,24 @@
     .battle-actions .next-phase { padding-inline: 10px; }
     .battle-mission-strip { grid-auto-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
     .battle-mission-strip__metric small { display: block; }
+  }
+  /* A narrow text column also occurs at 150–200% text zoom on a phone. */
+  @container battle (width < 18rem) {
+    .battle-status { position: static; }
+    .battle-turn h1 { font-size: 1.15rem; }
+    .battle-home, .battle-context button, .battle-actions .quick-undo { padding-inline: 0; width: 44px; }
+    .battle-actions .battle-damage-trigger { width: 48px; padding-inline: 0; }
+    .battle-actions .battle-damage-trigger svg { display: block; }
+    .battle-damage-trigger span, .battle-actions .next-phase__icon { display: none; }
+    .battle-tabs button { font-size: .68rem; overflow-wrap: anywhere; }
+    .battle-tabs button svg { width: 22px; height: 22px; }
+    .battle-actions .next-phase { padding-inline: 6px; }
+    .battle-workspace { padding-bottom: calc(var(--dock) + 4rem); }
+    .battle-mission-strip { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
+    .score-card { grid-template-columns: minmax(0, 1fr); }
+    .score-card__numbers { justify-content: space-between; }
+    .score-card__identity { grid-template-columns: auto minmax(0,1fr); }
+    .score-card__identity small { line-height: 1.2; }
   }
   @media (max-height: 520px) {
     .battle-status, .battle-tabs { position: static; }
