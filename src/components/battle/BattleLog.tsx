@@ -60,8 +60,18 @@ export function BattleLog({ session, onShowMap }: { session: BattleSession; onSh
   const matching = entries.filter((entry) => (filter === 'full' || (filter === 'highlights' ? entry.highlight : filter === 'combat' ? entry.category === 'combat' || entry.category === 'kills' : entry.category === filter))
     && (playerId === 'all' || entry.playerIds.includes(playerId)) && (round === 'all' || entry.round === Number(round))).reverse()
   const visible = matching.slice(0, limit)
+  const filtered = playerId !== 'all' || round !== 'all' || filter !== 'full'
+  function clearFilters() {
+    setPlayerId('all')
+    setRound('all')
+    setFilter('full')
+    setLimit(80)
+  }
   return <section className="panel log-panel chronicle-panel">
-    <div className="section-heading"><div><span className="eyebrow">{tr("From recorded events")}</span><h2>{tr("Battle Chronicle")}</h2></div><small>{matching.length} {tr(" events")}</small></div>
+    <div className="section-heading">
+      <div><h2>{tr("Battle Chronicle")}</h2><small role="status">{matching.length} / {entries.length} {tr(" events")}</small></div>
+      {filtered && <button className="chronicle-clear" onClick={clearFilters}>{tr('Clear')}</button>}
+    </div>
     {session.battleClock && <details><summary>{tr("Battle Clock · statistics")}</summary><ClockStatistics session={session} /></details>}
     <div className="chronicle-filters" role="group" aria-label={tr("Chronicle filters")}>{([['highlights', 'Highlights'], ['full', 'Full History'], ['combat', 'Combat'], ['kills', 'Kills'], ['objectives', 'Objectives'], ['vp', 'VP'], ['movement', 'Movement']] as const).map(([value, title]) => <button key={value} aria-pressed={filter === value} onClick={() => { setFilter(value); setLimit(80) }}>{tr(title)}</button>)}</div>
     <div className="report-filters"><label><span>{tr("Chronicle player")}</span><select value={playerId} onChange={(event) => { setPlayerId(event.target.value); setLimit(80) }}><option value="all">{tr("All players")}</option>{session.setup.players.map((player) => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label><label><span>{tr("Battle Round")}</span><select value={round} onChange={(event) => { setRound(event.target.value); setLimit(80) }}><option value="all">{tr("All rounds")}</option>{[...new Set(entries.map((entry) => entry.round))].map((value) => <option key={value} value={value}>{tr("Round ")}{value}</option>)}</select></label></div>
@@ -77,7 +87,11 @@ export function BattleLog({ session, onShowMap }: { session: BattleSession; onSh
         {entry.unitChange.modelsBefore > entry.unitChange.modelsAfter && <span>{tr("Source: ")}{entry.unitChange.attacker ? tr(`${entry.unitChange.attacker.name} · ${session.state.players[entry.unitChange.attacker.playerId]?.name ?? entry.unitChange.attacker.playerId}`, "{0} · {1}") : entry.unitChange.attackerPlayerId ? tr(`${session.state.players[entry.unitChange.attackerPlayerId]?.name ?? entry.unitChange.attackerPlayerId} · unit unknown`, "{0} · unit unknown") : tr('unknown')}</span>}
       </div>}{entry.spatialCombat && <div className="chronicle-spatial"><small>{tr(entry.spatialCombat.attacker?.position && entry.spatialCombat.target.position ? 'Combat positions recorded' : 'Position data incomplete')}</small>{onShowMap && <button onClick={() => onShowMap(entry.id)}>{tr('Show on Tactical Map')}</button>}</div>}{entry.category === 'movement' && onShowMap && <button onClick={() => onShowMap(entry.id)}>{tr('Show on Tactical Map')}</button>}{entry.note && <p className="chronicle-entry__note">{entry.note}</p>}<details><summary>{tr("Event details")}</summary><small>{entry.event.type} · {entry.playerIds.map((id) => session.state.players[id]?.name ?? id).join(' / ') || tr('Battle')}</small><code>{entry.id}</code></details><QuickUndoAction session={session} eventId={entry.id} /></div></div>
     </li>)}</ol>
-    {matching.length === 0 && <p className="context-note">{tr("No recorded events match these filters.")}</p>}
+    {matching.length === 0 && <div className="chronicle-empty">
+      <AppIcon name="log" />
+      <p className="context-note">{tr("No recorded events match these filters.")}</p>
+      {filtered && entries.length > 0 && <button onClick={clearFilters}>{tr("All rounds")} · {tr("All players")}</button>}
+    </div>}
     {matching.length > limit && <button className="chronicle-load" onClick={() => setLimit((current) => current + 80)}>{tr("Show 80 more events")}</button>}
   </section>
 }

@@ -227,99 +227,9 @@ export function BattlefieldBoard({
             {Number(view.heightCm.toFixed(2))} {tr(" cm ")}{presentation.official ? ' · 60″ × 44″' : ''}
           </p>
         </div>
-        {!readOnly && <div className="battlefield-tools">
-          <button
-            aria-pressed={rotated}
-            onClick={() => setRotated((current) => !current)}
-          >
-            {tr(" Rotate 180° ")}</button>
-          {!isOfficialBoard(session.setup) && <button type="button"
-            aria-pressed={showFootprints}
-            onClick={() => setShowFootprints((current) => !current)}
-            title={tr("Visual terrain only — does not calculate official area or scoring")}
-          >
-            {showFootprints ? tr('Hide footprints') : tr('Show footprints')}
-          </button>}
-          <button
-            aria-pressed={replay}
-            disabled={Boolean(draft)}
-            onClick={() => {
-              if (readOnly) return
-              setSelectedId(null)
-              setPlaying(false)
-              setReplay((current) => !current)
-              setReplayIndex(null)
-            }}
-          >
-            {replay ? tr('Return to live') : tr('Replay')}
-          </button>
-          {!isOfficialBoard(session.setup) && (
-            <button
-              disabled={!canEdit || replay || Boolean(draft)}
-              onClick={beginEdit}
-            >
-              {tr(" Edit Layout ")}</button>
-          )}
-        </div>}
       </header>
-      {!readOnly && presentation.official && (
-        <InfoDisclosure label={tr("Source & Attacker / Defender")} className="battlefield-source-disclosure"><div className="battlefield-source">
-          <a
-            href={`${presentation.sourceUrl}#page=${presentation.sourcePage}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {tr(" Event Companion v")}{presentation.sourceVersion} {tr(" · page")}{' '}
-            {presentation.sourcePage}
-          </a>
-          <label>
-            <span>{tr("Attacker HOME assignment")}</span>
-            <select
-              disabled={!canEdit || replay}
-              value={geometry.attackerHomeZone}
-              onChange={(event) =>
-                dispatch({
-                  type: 'BATTLEFIELD_LAYOUT_CHANGED',
-                  payload: {
-                    geometry: defaultBattlefieldGeometry(
-                      session.setup,
-                      event.target.value as 'A' | 'B',
-                    ),
-                  },
-                })
-              }
-            >
-              <option value="A">{tr("A-HOME · Attacker / B-HOME · Defender")}</option>
-              <option value="B">{tr("B-HOME · Attacker / A-HOME · Defender")}</option>
-            </select>
-          </label>
-          <small>
-            {tr(" Match this assignment to the Attacker/Defender roll. Rotation changes only your view. ")}</small>
-        </div></InfoDisclosure>
-      )}
-      {!isOfficialBoard(session.setup) && (
-        <InfoDisclosure label={tr("Schematic deployment")}><p className="battlefield-schematic-note">
-          {tr(" Deployment shapes are schematic orientation aids. Use your agreed physical deployment and Territory boundaries. ")}</p></InfoDisclosure>
-      )}
-      {presentation.terrain && <>
-        <TerrainLayerControls layers={layers} onChange={setLayers} />
-        <TerrainLegend />
-        <p className="battlefield-footprint-note">{tr("Event Companion v")}{presentation.sourceVersion} · {session.setup.battlefieldSourceId} {tr(" · page ")}{presentation.sourcePage}{tr(". Diagram-derived geometry; nominal sizes exclude perimeter protrusions.")}</p>
-      </>}
       {isOfficialBoard(session.setup) && !presentation.official && <p role="alert" className="battlefield-footprint-note">{tr("The source pinned to this session is unavailable. No replacement map is generated. Consult your saved table plan.")}</p>}
       {presentation.official && !presentation.terrain && <p className="battlefield-footprint-note">{tr("Historical catalogue v1.0 retained. Terrain was not recorded for this battle. Open the layout gallery to inspect the current source without changing this session.")}</p>}
-      <div className="battlefield-player-legend">
-        {session.setup.players.filter((player) => !session.setup.doubles || session.state.turnOrder.includes(player.id)).map((player) => (
-          <span
-            key={player.id}
-            className={`battlefield-player battlefield-player--${playerIndex(player.id)}${player.id === activeId ? ' is-active' : ''}`}
-          >
-            <i />
-            <PlayerFactionMarks session={session} playerId={player.id} /> {player.deploymentZone} · {doublesForceForPlayer(session.setup, player.id)?.name ?? player.name}
-            {player.id === activeId ? tr(' · active') : ''}
-          </span>
-        ))}
-      </div>
       {!readOnly && replay && (
         <section
           className="panel battlefield-replay"
@@ -645,6 +555,52 @@ export function BattlefieldBoard({
           {labelLayout.labels.map((label) => <span key={label.id} className={`objective-label objective-label--player-${playerIndex(controllers[label.id])}`} title={tr(`${label.id} · ${controllerName(label.id)}`, "{0} · {1}")} style={{ left: label.x, top: label.y, width: label.width, height: label.height }}><strong>{label.id.replaceAll('-', ' ')}</strong>{controllers[label.id] && <small>{controllerName(label.id)}</small>}</span>)}
         </div>
       </div>
+      <div className="battlefield-player-legend">
+        {session.setup.players.filter((player) => !session.setup.doubles || session.state.turnOrder.includes(player.id)).map((player) => (
+          <span
+            key={player.id}
+            className={`battlefield-player battlefield-player--${playerIndex(player.id)}${player.id === activeId ? ' is-active' : ''}`}
+          >
+            <i aria-hidden="true" />
+            <PlayerFactionMarks session={session} playerId={player.id} /> {player.deploymentZone} · {doublesForceForPlayer(session.setup, player.id)?.name ?? player.name}
+            {player.id === activeId ? tr(' · active') : ''}
+          </span>
+        ))}
+      </div>
+      {!readOnly && <div className="battlefield-tools">
+        <button
+          aria-pressed={rotated}
+          onClick={() => setRotated((current) => !current)}
+        >
+          {tr(" Rotate 180° ")}</button>
+        {!isOfficialBoard(session.setup) && <button type="button"
+          aria-pressed={showFootprints}
+          onClick={() => setShowFootprints((current) => !current)}
+          title={tr("Visual terrain only — does not calculate official area or scoring")}
+        >
+          {showFootprints ? tr('Hide footprints') : tr('Show footprints')}
+        </button>}
+        <button
+          aria-pressed={replay}
+          disabled={Boolean(draft)}
+          onClick={() => {
+            if (readOnly) return
+            setSelectedId(null)
+            setPlaying(false)
+            setReplay((current) => !current)
+            setReplayIndex(null)
+          }}
+        >
+          {replay ? tr('Return to live') : tr('Replay')}
+        </button>
+        {!isOfficialBoard(session.setup) && (
+          <button
+            disabled={!canEdit || replay || Boolean(draft)}
+            onClick={beginEdit}
+          >
+            {tr(" Edit Layout ")}</button>
+        )}
+      </div>}
       {!readOnly && (tactical || replay && Boolean(frame?.unitTracking)) && !draft && <TacticalUnits session={session} dispatch={dispatch} canvas={canvas.current} geometry={geometry} rotated={rotated} canvasSize={canvasSize} frame={frame} replay={replay} membership={membership} active={active} onOpenDatasheet={onOpenDatasheet} onOpenDamage={onOpenDamage} />}
       {legendIds.length > 0 && <div className="battlefield-label-overflow" aria-label={tr("Objectives with labels below the board")}>{legendIds.map((id) => <button key={id} disabled={readOnly || Boolean(draft)} onClick={() => { if (!readOnly) setSelectedId(id) }}>{id}{controllers[id] ? tr(` · ${controllerName(id)}`, " · {0}") : ''}</button>)}</div>}
       {presentation.unplacedIds.length > 0 && (
@@ -668,6 +624,50 @@ export function BattlefieldBoard({
           </div>
         </section>
       )}
+      {!readOnly && presentation.official && (
+        <InfoDisclosure label={tr("Source & Attacker / Defender")} className="battlefield-source-disclosure"><div className="battlefield-source">
+          <a
+            href={`${presentation.sourceUrl}#page=${presentation.sourcePage}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {tr(" Event Companion v")}{presentation.sourceVersion} {tr(" · page")}{' '}
+            {presentation.sourcePage}
+          </a>
+          <label>
+            <span>{tr("Attacker HOME assignment")}</span>
+            <select
+              disabled={!canEdit || replay}
+              value={geometry.attackerHomeZone}
+              onChange={(event) =>
+                dispatch({
+                  type: 'BATTLEFIELD_LAYOUT_CHANGED',
+                  payload: {
+                    geometry: defaultBattlefieldGeometry(
+                      session.setup,
+                      event.target.value as 'A' | 'B',
+                    ),
+                  },
+                })
+              }
+            >
+              <option value="A">{tr("A-HOME · Attacker / B-HOME · Defender")}</option>
+              <option value="B">{tr("B-HOME · Attacker / A-HOME · Defender")}</option>
+            </select>
+          </label>
+          <small>
+            {tr(" Match this assignment to the Attacker/Defender roll. Rotation changes only your view. ")}</small>
+        </div></InfoDisclosure>
+      )}
+      {!isOfficialBoard(session.setup) && (
+        <InfoDisclosure label={tr("Schematic deployment")}><p className="battlefield-schematic-note">
+          {tr(" Deployment shapes are schematic orientation aids. Use your agreed physical deployment and Territory boundaries. ")}</p></InfoDisclosure>
+      )}
+      {presentation.terrain && <>
+        <TerrainLayerControls layers={layers} onChange={setLayers} />
+        <TerrainLegend />
+        <p className="battlefield-footprint-note">{tr("Event Companion v")}{presentation.sourceVersion} · {session.setup.battlefieldSourceId} {tr(" · page ")}{presentation.sourcePage}{tr(". Diagram-derived geometry; nominal sizes exclude perimeter protrusions.")}</p>
+      </>}
       {!isOfficialBoard(session.setup) && showFootprints && <p className="battlefield-footprint-note">{tr("Dashed terrain footprints are schematic visual guides. Objective marker centres and saved control remain independent of terrain areas. Confirm all physical distances and rules at the table.")}</p>}
       <InfoDisclosure label={tr("The physical table decides")}><p className="battlefield-table-note">
         {tr(" The physical table decides LOS, distances, Territory and eligibility. Marker positions do not determine OC or score VP. ")}</p></InfoDisclosure>

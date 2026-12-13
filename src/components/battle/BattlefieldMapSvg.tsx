@@ -13,18 +13,19 @@ export function TerrainLayerControls({ layers, onChange }: {
   return <fieldset className="terrain-layer-controls"><legend>{tr("Map layers")}</legend>
     {(['footprints', 'features', 'objectives', 'deployment', 'territory', 'labels'] as const).map(key =>
       <label key={key}><input type="checkbox" checked={layers[key]} onChange={e => onChange({ ...layers, [key]: e.target.checked })} />
-        {{ footprints: 'Footprints', features: 'Terrain features', objectives: 'Objectives', deployment: 'Deployment zones', territory: 'Territory boundaries', labels: 'Area labels' }[key]}
+        {tr({ footprints: 'Footprints', features: 'Terrain features', objectives: 'Objectives', deployment: 'Deployment zones', territory: 'Territory boundaries', labels: 'Area labels' }[key])}
       </label>)}
   </fieldset>
 }
 
-export function BattlefieldMapSvg({ presentation, widthCm, heightCm, rotated, layers, zoneColors, objectives }: {
+export function BattlefieldMapSvg({ presentation, widthCm, heightCm, rotated, layers, zoneColors, objectives, selectedAreaId }: {
   presentation: BoardPresentation
   widthCm: number
   heightCm: number
   rotated: boolean
   layers: TerrainLayers
   zoneColors?: Record<string, string>
+  selectedAreaId?: string
   objectives?: Array<{ id: string; x: number; y: number }>
 }) {
   const gridId = useId().replaceAll(':', '')
@@ -44,7 +45,7 @@ export function BattlefieldMapSvg({ presentation, widthCm, heightCm, rotated, la
           fill="none" strokeWidth="1" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />)}
       </g>
       {layers.footprints && presentation.terrain?.terrainAreas?.map(area => <g key={area.id}
-        data-terrain-id={area.id} data-footprint-type={area.footprintType}
+        data-terrain-id={area.id} data-inspected={selectedAreaId === area.id || undefined} data-footprint-type={area.footprintType}
         data-rotation={area.rotationDeg} data-position-x={area.position.x} data-position-y={area.position.y}
         transform={`translate(${area.position.x} ${area.position.y}) rotate(${area.rotationDeg})`}>
         <polygon className={`official-terrain-area official-terrain-area--${area.terrainFeatureClass ?? 'unclassified'}`}
