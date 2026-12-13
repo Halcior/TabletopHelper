@@ -1,4 +1,5 @@
 import { t as tr } from '../../features/i18n/locale'
+import { AppIcon } from '../AppIcon'
 import { LanguageSettings } from '../../features/i18n/LanguageSettings'
 import { useRef, useState } from 'react'
 import { CommandPopover } from '../ui/CommandPopover'
@@ -67,7 +68,7 @@ export function BattleMenu({
         aria-label={tr("Open battle menu")}
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-      >•••</button>
+      ><AppIcon name="more" /></button>
       {open && <CommandPopover label={tr("Battle menu")} role="menu" trigger={menuRef} onClose={() => setOpen(false)} className="battle-menu-command">
         <strong>{tr("Battle")}</strong>
         <LanguageSettings />
