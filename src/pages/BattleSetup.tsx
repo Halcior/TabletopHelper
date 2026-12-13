@@ -45,6 +45,8 @@ import { useBattleStore } from '../stores/battleStore'
 import { InfoDisclosure } from '../components/ui/InfoDisclosure'
 import { RivalHelp } from '../components/battle/RivalClarity'
 import { RulesSourceBadge } from '../components/ui/RulesSourceBadge'
+import './launch.css'
+import { AppIcon } from '../components/AppIcon'
 import { FormatGlyph } from '../components/ui/FormatGlyph'
 import { describeRules, recommendedRules } from '../rulesets/rulesSource'
 
@@ -405,13 +407,11 @@ export default function BattleSetup() {
   </>
 
   return (
-    <div className="page-shell setup-page">
-      <section className="page-intro">
+    <main className="page-shell setup-page">
+      <header className="launch-heading">
         <span className="eyebrow">{playMode === 'shared' ? tr('Online multiplayer · Choose format') : tr(`Local battle · Step ${step} of 3`, "Local battle · Step {0} of 3")}</span>
         <h1>{doubles ? tr('New Doubles 2v2 battle') : duel ? tr('New Duel 1v1 battle') : tr('New FFA 3 battle')}</h1>
-        <p>{playMode === 'shared' ? tr('Choose rules and player slots. Everyone will bring their own army in the lobby.') : tr('Choose a format, assign commanders and prepare the battlefield.')}</p>
-
-      </section>
+      </header>
       {preset && <section className="panel">
         <h2>{presetId ? preset.name : tr('Play Rematch')}</h2>
         {quickPreset && playMode === 'local' && <p>{tr('Current library rosters are preselected when available. You can still choose the saved snapshots.')}</p>}
@@ -421,32 +421,42 @@ export default function BattleSetup() {
         {!quickPreset && preset.input.armies.map(army => <p key={army.id}><strong>{army.name}</strong> · {army.totalPoints} pts · <span>{tr(rosterDifference(army, currentPresetRoster(rosterRows, preset.sourceArmyIds[army.id])?.army))}</span></p>)}
         {quickPreset ? <details><summary>{tr('Save setup as a preset')}</summary>{presetSaveControls}</details> : presetSaveControls}
       </section>}
-      <div className="setup-mode-picker panel" role="group" aria-label={tr("Play mode")}>
-        <button type="button" aria-pressed={playMode === 'local'} className={playMode === 'local' ? 'button--gold' : ''} onClick={() => { setPlayMode('local'); setStep(1); setLocalError(null) }}><FormatGlyph mode="duel" /><strong>{tr("On one device")}</strong><span>{tr("Choose all armies here.")}</span></button>
-        <button type="button" aria-pressed={playMode === 'shared'} className={playMode === 'shared' ? 'button--gold' : ''} disabled={!sharedConfigured} onClick={() => { setPlayMode('shared'); setStep(1); setLocalError(null) }}><FormatGlyph mode="ffa3" /><strong>{tr("Online multiplayer")}</strong><span>{tr("Everyone brings an army to the lobby.")}</span></button>
-      </div>
-      {playMode === 'shared' && <p className="context-note">{tr("Already invited? ")}<Link to="/shared">{tr("Join a lobby instead")}</Link>{tr(". Hosting creates an empty waiting room and does not start combat.")}</p>}
+      {step === 1 && <div className="setup-mode-picker setup-devices" role="group" aria-label={tr("Play mode")}>
+        <button type="button" aria-pressed={playMode === 'local'} onClick={() => { setPlayMode('local'); setLocalError(null) }}>
+          <AppIcon name="army" />{tr("On one device")}
+        </button>
+        <button type="button" aria-pressed={playMode === 'shared'} disabled={!sharedConfigured} onClick={() => { setPlayMode('shared'); setLocalError(null) }}>
+          <AppIcon name="signal" />{tr("Online multiplayer")}
+        </button>
+      </div>}
+      {playMode === 'shared' && <p className="context-note">{tr("Already invited? ")}<Link className="button button--small" to="/shared">{tr("Join a lobby instead")}</Link>{tr(". Hosting creates an empty waiting room and does not start combat.")}</p>}
       {playMode === 'local' && <nav className="setup-steps" aria-label={tr("Battle setup steps")}>{(['Rules', 'Commanders', 'Battlefield & Start'] as const).map((label, index) => <button type="button" key={label} aria-current={step === index + 1 ? 'step' : undefined} onClick={() => goToStep((index + 1) as 1 | 2 | 3)}><span>{index + 1}</span><strong>{tr(label)}</strong></button>)}</nav>}
       <form noValidate onSubmit={(event) => void submit(event)}>
-      <section className="setup-step" hidden={step !== 1} aria-label={tr("Rules")}>
-      <h2>{tr("Choose your rules")}</h2>
-      <div className="setup-mode-picker panel" role="group" aria-label={tr("Battle format")}>
-        <button type="button" className={duel ? 'button--gold' : ''} aria-pressed={duel} onClick={() => changeMode('duel')}>
-          <FormatGlyph mode="duel" /><strong>{tr("Duel 1v1")}</strong><span>{tr("2 players")}<br />{tr("Head to head")}</span><RulesSourceBadge source={duel ? rules.source : 'official'} />
-        </button>
-        <button type="button" className={doubles ? 'button--gold' : ''} aria-pressed={doubles} onClick={() => changeMode('doubles2v2')}>
-          <FormatGlyph mode="doubles2v2" /><strong>{tr("Doubles 2v2")}</strong><span>{tr("4 players")}<br />{tr("Shared forces")}</span><RulesSourceBadge source="official" />
-        </button>
-        <button type="button" className={mode === 'ffa3' ? 'button--gold' : ''} aria-pressed={mode === 'ffa3'} onClick={() => changeMode('ffa3')}>
-          <FormatGlyph mode="ffa3" /><strong>{tr("FFA 3")}</strong><span>{tr("3 players")}<br />{tr("Rotating Rival")}</span><RulesSourceBadge source="community" />
-        </button>
-      </div>
+      <section className="setup-step setup-rules" hidden={step !== 1} aria-label={tr("Rules")}>
+        <div className="setup-mode-picker setup-formats" role="group" aria-label={tr("Battle format")}>
+          {([
+            ['duel', 'Duel 1v1', '2 players', 'Head to head'],
+            ['doubles2v2', 'Doubles 2v2', '4 players', 'Shared forces'],
+            ['ffa3', 'FFA 3', '3 players', 'Rotating Rival'],
+          ] as const).map(([format, title, size, detail]) => (
+            <button type="button" key={format} aria-pressed={mode === format} onClick={() => changeMode(format)}>
+              <FormatGlyph mode={format} />
+              <span className="setup-format-copy">
+                <strong>{tr(title)}</strong>
+                <span>{tr(size)} · {tr(detail)}</span>
+                <RulesSourceBadge source={mode === format ? rules.source : format === 'ffa3' ? 'community' : 'official'} />
+              </span>
+              {mode === format && <AppIcon name="ready" />}
+            </button>
+          ))}
+        </div>
 
+        <div className="setup-rule-details">
         <section className="panel rules-source" aria-labelledby="rules-source-heading">
           <div className="rules-source__heading"><h3 id="rules-source-heading">{tr("Rules Source")}</h3><RulesSourceBadge source={rules.source} /></div>
           <h4>{tr(rules.title)}</h4>
           <p className="rules-source__description">{tr(rules.description)}</p>
-          <dl className="rules-source__decks"><div><dt>{tr("Primary")}</dt><dd>{rules.primary}</dd></div><div><dt>{tr("Secondary")}</dt><dd>{rules.secondary}</dd></div></dl>
+          <dl className="rules-source__decks"><div><dt>{tr("Primary")}</dt><dd>{tr(rules.primary)}</dd></div><div><dt>{tr("Secondary")}</dt><dd>{tr(rules.secondary)}</dd></div></dl>
           <button type="button" className="rules-source__recommended" aria-pressed={usingRecommended} onClick={() => applyRecommended(mode)}>
             <span aria-hidden="true">{usingRecommended ? '✓' : '↺'}</span><span><strong>{usingRecommended ? tr('Recommended preset selected') : tr('Use recommended preset')}</strong><small>{officialPair ? tr('Official missions · Tactical by default') : tr('Balanced FFA v1 · Tactical · 7 objectives')}</small></span>
           </button>
@@ -487,12 +497,12 @@ export default function BattleSetup() {
               ? tr('Fixed: choose two eligible cards for each player. They remain active throughout the battle and each can score up to 20 VP.')
               : tr('Tactical: draw two cards at each own Command phase. There is no free general mulligan: once per battle New Orders replaces one card for 1 CP; specific When Drawn cards have their own replacement rules. At your turn end, discard active cards to gain 1 CP.')} {tr(" Secondary scores up to 15 VP per round and 45 VP per battle. ")}{duel ? tr('Duel uses the two-player card text.') : tr('FFA cards keep their assigned Secondary Rival. Enemy presence checks both other armies. Only your army’s kills against that assigned Rival score. Tactical is recommended; Fixed is experimental because target availability depends on the matchup.')}</p></InfoDisclosure>
         </section>}
-        {playMode === 'shared' && <div className="panel setup-footer"><p>{tr("After creating your room, players join, choose their own rosters and dispositions. You can configure turn order and Doubles teams as host inside the lobby.")}</p><button className="button button--gold" type="submit" disabled={sharedWorking || loading || !sharedConfigured}>{sharedWorking ? tr('Creating room…') : tr(`Create ${doubles ? '4-player' : mode === 'ffa3' ? '3-player' : '2-player'} lobby`, "Create {0} lobby")}</button></div>}
+        {playMode === 'shared' && <div className="panel setup-footer"><p>{tr("After creating your room, players join, choose their own rosters and dispositions. You can configure turn order and Doubles teams as host inside the lobby.")}</p></div>}
+        </div>
       </section>
       <section className="setup-step" hidden={step !== 2 || playMode === 'shared'} aria-label={tr("Commanders")}>
         <h2>{tr("Assign your commanders")}</h2>
-        <div className="setup-toolbar panel">
-          <div><span className="eyebrow">{tr("Assignment tools")}</span><strong>{tr("Manual or randomized")}</strong></div>
+        <div className="setup-toolbar">
           <button type="button" onClick={randomizeZones}>{tr("Randomize zones")}</button>
           <button type="button" onClick={randomizeTurns}>{tr("Randomize turn order")}</button>
         </div>
@@ -501,7 +511,7 @@ export default function BattleSetup() {
           const opponent = activePlayers[teamCaptainIndex(1 - team)]
           const mission = captain.forceDisposition && opponent.forceDisposition
             ? DUEL_MISSIONS[DUEL_PRIMARY_MATRIX[captain.forceDisposition][opponent.forceDisposition]] : undefined
-          return <section className="panel player-setup-card" key={team}>
+          return <section className="panel player-setup-card" key={team} style={{ borderTopColor: `var(--player-${captain.turnPosition - 1})` }}>
             <h3>{tr("Team ")}{team === 0 ? tr('Alpha') : tr('Bravo')} {tr(" · Shared Force")}</h3>
             <label>{tr("Team name")}<input value={teamNames[team]} onChange={(event) => setTeamNames((current) => current.map((name, index) => index === team ? event.target.value : name))} /></label>
             <p className="context-note">{tr("Seats ")}{team * 2 + 1} & {team * 2 + 2} {tr(" · one turn, CP pool, VP score and Secondary deck.")}</p>
@@ -521,8 +531,8 @@ export default function BattleSetup() {
           </section>
         })}</div>}
         <div className={`cauldron-player-grid${officialPair ? ' cauldron-player-grid--duel' : ''}`}>{activePlayers.map((player, index) => (
-          <section className="panel player-setup-card" key={player.id}>
-            <div className="player-setup-card__title"><span>{tr("Player ")}{index + 1}</span><strong>{tr("Zone ")}{player.deploymentZone} {tr(" · Turn ")}{player.turnPosition}</strong></div>
+          <section className="panel player-setup-card" key={player.id} style={{ borderTopColor: `var(--player-${player.turnPosition - 1})` }}>
+            <div className="player-setup-card__title"><span>{tr("Player ")}{index + 1}{doubles && ` · ${teamNames[Math.floor(index / 2)]}`}</span><strong>{tr("Zone ")}{player.deploymentZone} {tr(" · Turn ")}{player.turnPosition}</strong></div>
             {playMode === 'shared' ? <p className="context-note">{tr("Player ")}{index + 1}{tr(": name is loaded from their online profile when joining the lobby (guests keep a seat label).")}</p> : <label>{tr("Player name")}<input id={`commander-${index}-name`} aria-describedby={invalidFieldId === `commander-${index}-name` ? 'setup-error' : undefined} aria-invalid={invalidFieldId === `commander-${index}-name`} value={player.name} required onChange={(event) => updatePlayer(index, 'name', event.target.value)} /></label>}
             {playMode === 'shared' ? <p className="context-note">{tr("This commander will select their own army after joining the lobby.")}</p> : <label>{tr("Saved army")}<select id={`commander-${index}-army`} aria-describedby={invalidFieldId === `commander-${index}-army` ? 'setup-error' : undefined} aria-invalid={invalidFieldId === `commander-${index}-army`} value={player.armyId} onChange={(event) => updatePlayer(index, 'armyId', event.target.value)}>
               {rosterRows.map(({ army, status }) => <option key={army.id} value={army.id}>{army.faction} · {army.totalPoints} {tr(" pts · ")}{army.name} · {tr(status ?? 'local')}{army.library?.variantOf ? tr(' · Variant') : ''}</option>)}
@@ -570,11 +580,27 @@ export default function BattleSetup() {
           </section>
         ))}</div>
       </section>
-      <section className="setup-step" hidden={step !== 3 || playMode === 'shared'} aria-label={tr("Battlefield and start")}>
+      <section className="setup-step setup-deploy" hidden={step !== 3 || playMode === 'shared'} aria-label={tr("Battlefield and start")}>
         <h2>{tr("Battlefield & Start")}</h2>
+        <section className="panel launch-review" aria-label={tr("Battle setup summary")}>
+          <div className="launch-meta"><span className="eyebrow">{tr("Ready to deploy")}</span><RulesSourceBadge source={rules.source} /></div>
+          <h3>{tr(rules.title)}</h3>
+          <p>{tr(rules.primary)} · {tr(rules.secondary)}</p>
+          <ol>
+            {[...activePlayers].sort((a, b) => a.turnPosition - b.turnPosition).map((player) => {
+              const army = armies.find((item) => item.id === player.armyId)
+              const team = doubles ? teamNames[Math.floor(activePlayers.indexOf(player) / 2)] : ''
+              return <li key={player.id} style={{ borderColor: `var(--player-${player.turnPosition - 1})` }}>
+                <strong>{player.name}</strong>
+                <span>{tr("Zone ")}{player.deploymentZone}{tr(" · Turn ")}{player.turnPosition}</span>
+                <small>{team && `${team} · `}{army?.faction} · {army?.name} · {army?.totalPoints} {tr("pts")}</small>
+              </li>
+            })}
+          </ol>
+          <button type="button" onClick={() => goToStep(2)}>{tr("Edit")} · {tr("Commanders")}</button>
+        </section>
         <ClockSettings value={clock} onChange={setClock} />
-        <section className="panel setup-summary" aria-label={tr("Battle setup summary")}><div className="rules-source__heading"><span className="eyebrow">{tr("Ready to deploy")}</span><RulesSourceBadge source={rules.source} /></div><h3>{tr(rules.title)}</h3><p>{rules.primary} · {rules.secondary}</p><ul>{activePlayers.map((player) => <li key={player.id}><strong>{playMode === 'shared' ? tr(`Seat ${activePlayers.indexOf(player) + 1} · name from profile`, "Seat {0} · name from profile") : player.name}</strong><span>{tr("Zone ")}{player.deploymentZone} {tr(" · Turn ")}{player.turnPosition}</span><small>{playMode === 'shared' ? tr('Army chosen in lobby') : armies.find((army) => army.id === player.armyId)?.faction}</small></li>)}</ul></section>
-        <section className="panel setup-footer setup-footer--battle-mode">
+        <section className="panel setup-field-options">
           {primaryDeck === 'chapter-approved-duel' && <><InfoDisclosure label={tr("Official pairing & setup instructions")}><p className="context-note">{tr("Secondary deck: Chapter Approved 2026–27. Each force chooses Tactical or Fixed. In Doubles, both players share their active Secondary cards. Pick the recommended layout for your pairing. Roll for Attacker/Defender, then roll separately for first turn as described in the ")}<a href="https://assets.warhammer-community.com/eng_14-10_wh40k_event_companion-rdwnqprl4c-nj8oqogadv.pdf" target="_blank" rel="noreferrer">{tr("Warhammer Event Companion")}</a>{tr(". Assign A/B HOME to your actual objectives and turn positions to the first-turn roll. The app’s central and expansion names are generic; use the physical layout to identify them.")}</p></InfoDisclosure><Link to="/terrain-layouts" target="_blank">{tr("Preview official terrain layouts")}</Link><label>{tr("Pairing layout")}<select value={officialLayout} onChange={(event) => setOfficialLayout(Number(event.target.value) as 1 | 2 | 3)}><option value={1}>{tr("Layout A")}</option><option value={2}>{tr("Layout B")}</option><option value={3}>{tr("Layout C")}</option></select></label></>}
           {primaryDeck === 'chapter-approved-duel' && <label>{tr("Attacker HOME assignment")}<select value={attackerHomeZone} onChange={(event) => setAttackerHomeZone(event.target.value as 'A' | 'B')}><option value="A">{tr("A-HOME · Attacker / B-HOME · Defender")}</option><option value="B">{tr("B-HOME · Attacker / A-HOME · Defender")}</option></select></label>}
           <label>{tr("Guidance level")}<select value={guidance} onChange={(event) => setGuidance(event.target.value as GuidanceLevel)}>
@@ -592,20 +618,27 @@ export default function BattleSetup() {
             ? <p className="context-note">{tr("Duel changes only the player topology: 2 turns per Battle Round, A/B HOME objectives, and a permanent Rival. Primary, Secondary, Operational Plans and scoring caps use the Cauldron ")}{CAULDRON_RULESET_VERSION} {tr(" balance rules.")}</p>
             : <p className="context-note">{tr("The 7-objective layout treats CENTER as a neutral objective. Gather Intel requires CENTER.")}</p>)}
           {playMode === 'shared' && <p className="context-note">{tr("Every commander picks their army in the lobby and marks Ready. The temporary setup does not publish your library rosters to other players. The battle starts only when all seats are ready.")}</p>}
-          <div className="setup-submit-actions">
-            {playMode === 'shared' ? <button className="button button--gold" type="submit" disabled={loading || sharedWorking || !sharedConfigured}>
-              {sharedWorking ? tr('Preparing shared lobby…') : tr(`Create ${doubles ? '4-player' : duel ? '2-player' : '3-player'} lobby`, "Create {0} lobby")}
-            </button> : <button className="button button--gold" type="submit" disabled={loading || sharedWorking}>{loading ? tr('Preparing…') : tr('Start locally')}</button>}
-          </div>
         </section>
         {!preset && <InfoDisclosure label="Save setup as a preset">{presetSaveControls}</InfoDisclosure>}
       </section>
-      {(localError || error) && <div id="setup-error" className="alert alert--danger" role="alert">{localError ?? tr(error)}</div>}
-      {playMode === 'local' && <div className="setup-step-actions">
-        {step > 1 && <button type="button" onClick={() => goToStep((step - 1) as 1 | 2)}>{tr("Back")}</button>}
-        {step < 3 && <button className="button--gold" type="button" onClick={() => goToStep((step + 1) as 2 | 3)}>{step === 1 ? tr('Next: Commanders') : tr('Next: Battlefield')}</button>}
-      </div>}
+      <footer className="setup-step-actions">
+        {(localError || error) && <div id="setup-error" className="alert alert--danger" role="alert">{tr(localError ?? error)}</div>}
+        {playMode === 'shared'
+          ? <button className="button button--gold" type="submit" disabled={sharedWorking || loading || !sharedConfigured}>
+              {sharedWorking ? tr('Creating room…') : tr(`Create ${activePlayers.length}-player lobby`, "Create {0}-player lobby")}
+            </button>
+          : <>
+            {step > 1 && <button type="button" onClick={() => goToStep((step - 1) as 1 | 2)}>{tr("Back")}</button>}
+            {step < 3
+              ? <button key="next" className="button--gold" type="button" onClick={() => goToStep((step + 1) as 2 | 3)}>
+                  {step === 1 ? tr('Next: Commanders') : tr('Next: Battlefield')}<AppIcon name="next" />
+                </button>
+              : <button key="start" className="button button--gold" type="submit" disabled={loading || sharedWorking}>
+                  {loading ? tr('Preparing…') : tr('Start locally')}<AppIcon name="next" />
+                </button>}
+          </>}
+      </footer>
       </form>
-    </div>
+    </main>
   )
 }
