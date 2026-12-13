@@ -10,51 +10,6 @@
   letter-spacing: .12em;
 }
 
-.battle-menu__popover {
-  position: absolute;
-  z-index: 60;
-  top: calc(100% + 8px);
-  right: 0;
-  width: min(290px, calc(100vw - 28px));
-  padding: 10px;
-  border: 1px solid var(--line-gold);
-  border-radius: 4px;
-  background: #131718;
-  box-shadow: var(--shadow);
-  display: grid;
-  gap: 7px;
-}
-
-.battle-menu__popover > strong {
-  padding: 6px 7px 9px;
-  color: var(--gold-bright);
-  font-family: Georgia, "Times New Roman", serif;
-  border-bottom: 1px solid var(--line);
-}
-
-.battle-menu__popover button {
-  width: 100%;
-  justify-content: flex-start;
-  text-align: left;
-}
-
-.battle-menu__hint {
-  padding: 0 7px 5px;
-  color: var(--muted);
-  line-height: 1.4;
-}
-
-.battle-confirmation-backdrop {
-  position: fixed;
-  z-index: 120;
-  inset: 0;
-  padding: 14px;
-  background: rgb(0 0 0 / 72%);
-  backdrop-filter: blur(6px);
-  display: grid;
-  place-items: center;
-}
-
 .battle-confirmation {
   width: min(520px, 100%);
   padding: clamp(22px, 5vw, 34px);
@@ -95,7 +50,7 @@
 
 .correction-form label > span {
   color: var(--muted);
-  font-size: .72rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -160,7 +115,7 @@
 
 .battle-summary__player > span {
   color: var(--gold);
-  font-size: .7rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: .1em;
   text-transform: uppercase;
@@ -177,13 +132,13 @@
 
 .battle-summary__total {
   color: var(--gold-bright);
-  font: 700 1.8rem Georgia, "Times New Roman", serif;
+  font: 700 1.8rem var(--font-display);
   white-space: nowrap;
 }
 
 .battle-summary__total small {
   color: var(--muted);
-  font: 700 .7rem Inter, sans-serif;
+  font: 700 0.75rem var(--font-body);
 }
 
 .battle-summary__breakdown {
@@ -195,7 +150,7 @@
 
 .battle-summary__breakdown span {
   color: var(--muted);
-  font-size: .72rem;
+  font-size: 0.75rem;
 }
 
 .battle-summary__breakdown strong {
@@ -230,7 +185,7 @@
 .scoring-audit summary span {
   float: right;
   color: var(--muted);
-  font-size: .72rem;
+  font-size: 0.75rem;
 }
 
 .scoring-audit > p {
@@ -264,17 +219,6 @@
 
 .context-centre {
   display: grid;
-  gap: 18px;
-}
-
-.context-centre__heading {
-  padding: 18px 20px;
-  border: 1px solid var(--line-gold);
-  background: linear-gradient(135deg, rgb(57 48 29 / 38%), rgb(15 18 19 / 84%));
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
 }
 
 .context-centre__heading h2,
@@ -286,23 +230,13 @@
 
 .context-blocker-count,
 .context-clear {
-  padding: 7px 10px;
   border: 1px solid var(--line);
-  font-size: .7rem;
+  font-size: 0.75rem;
   font-weight: 800;
-  letter-spacing: .06em;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
-.context-blocker-count {
-  border-color: rgb(151 69 62 / 70%);
-  color: #efb1aa;
-  background: rgb(83 25 22 / 42%);
-}
-
 .context-clear {
-  color: #b7d7bb;
   background: rgb(30 69 41 / 28%);
 }
 
@@ -313,32 +247,20 @@
 
 .context-section > h3 {
   margin: 0;
-  color: var(--muted);
-  font-size: .72rem;
-  letter-spacing: .12em;
-  text-transform: uppercase;
 }
 
 .context-item-list {
   display: grid;
-  gap: 9px;
 }
 
 .context-item {
-  padding: 14px 16px;
   border: 1px solid var(--line);
-  background: rgb(12 15 16 / 64%);
   outline: none;
 }
 
 .context-item:focus {
   border-color: var(--gold-bright);
   box-shadow: 0 0 0 2px rgb(199 163 78 / 20%);
-}
-
-.context-item--critical {
-  border-color: rgb(145 65 58 / 76%);
-  background: linear-gradient(90deg, rgb(83 25 22 / 32%), rgb(12 15 16 / 70%));
 }
 
 .context-item--attention {
@@ -354,7 +276,7 @@
   justify-content: space-between;
   gap: 12px;
   color: var(--muted);
-  font-size: .66rem;
+  font-size: 0.75rem;
   letter-spacing: .08em;
   text-transform: uppercase;
 }
@@ -365,31 +287,22 @@
 
 .context-item h4 {
   margin: 7px 0 5px;
-  font-size: 1.04rem;
 }
 
 .context-item p,
 .context-item ul {
   margin: 0;
   color: var(--muted);
-  line-height: 1.45;
 }
 
 .context-item ul {
   margin-top: 8px;
-  padding-left: 18px;
-  font-size: .78rem;
 }
 
 .context-item__actions {
   margin-top: 12px;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-}
-
-.context-item__actions button {
-  min-height: 42px;
 }
 
 .context-empty,
@@ -413,8 +326,6 @@
   z-index: 110;
   inset: 0;
   padding: 18px;
-  background: rgb(0 0 0 / 68%);
-  backdrop-filter: blur(4px);
   display: flex;
   justify-content: flex-end;
   align-items: stretch;
@@ -426,8 +337,6 @@
   overflow: auto;
   padding: 20px;
   border: 1px solid var(--line-gold);
-  background: #121617;
-  box-shadow: var(--shadow);
 }
 
 .quick-panel--army {
@@ -455,7 +364,6 @@
 .quick-unit {
   padding: 14px;
   border: 1px solid var(--line);
-  background: rgb(7 10 11 / 44%);
 }
 
 .quick-unit.is-destroyed {
@@ -558,24 +466,7 @@
   color: var(--muted);
 }
 
-.tactical-dashboard--context {
-  align-items: start;
-}
-
-.tactical-column--context-aside {
-  position: sticky;
-  top: 12px;
-}
-
 @media (max-width: 820px) {
-  .battle-menu__popover {
-    position: fixed;
-    top: auto;
-    left: 14px;
-    right: 14px;
-    bottom: 14px;
-    width: auto;
-  }
 
   .battle-summary__player {
     grid-template-columns: 44px minmax(0, 1fr) auto;
@@ -600,10 +491,6 @@
     border-left: 0;
     border-right: 0;
     border-bottom: 0;
-  }
-
-  .tactical-column--context-aside {
-    position: static;
   }
 }
 

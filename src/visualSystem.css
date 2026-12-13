@@ -1,8 +1,7 @@
 /*
- * One visual entrypoint with an explicit cascade contract.
- * Feature styles own component layout; responsive styles compact it; the
- * Command owns layout/tokens; product owns the shell and final presentation. Keep feature
- * geometry and permission-dependent state classes in their existing layers.
+ * Root tokens and semantic states are defined once in tacticalTheme.
+ * styles owns native controls and type, productPolish owns the non-battle shell.
+ * Feature layouts remain separate from the screen and print contracts.
  */
 @layer foundation, feature, focus, responsive, polish, command, product;
 
@@ -14,7 +13,6 @@
 @import './duelMode.css' layer(feature);
 
 @import './uiSimplify.css' layer(focus);
-@import './uiFocus.css' layer(focus);
 
 @import './mobileBattle.css' layer(responsive);
 @import './mobileBattleUx.css' layer(responsive);

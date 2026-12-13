@@ -1,6 +1,4 @@
-type BackgroundPreset = 'tactical' | 'steel' | 'cartography'
-
-// Internal presets share the same static layers; no user settings or saved-game fields.
-export function AppBackground({ preset = 'tactical' }: { preset?: BackgroundPreset }) {
-  return <div className="app-background" data-background={preset} aria-hidden="true"><div className="app-background__panorama" /><div className="app-background__map" /></div>
+/** The quiet map texture is decorative and can be disabled in Appearance. */
+export function AppBackground() {
+  return <div className="app-background" aria-hidden="true" />
 }
