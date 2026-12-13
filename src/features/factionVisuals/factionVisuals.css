@@ -18,3 +18,7 @@
 
 /* Keep the same visual atlas aligned on narrow scoreboards; neither images nor backgrounds affect gameplay. */
 @media(max-width:600px){.score-card__name .faction-mark .faction-sigil{width:17px;height:17px}}
+
+.army-heading .army-banner { min-height: 0; margin-bottom: 8px; }
+.army-heading .army-banner__copy { gap: 3px; padding: 10px 14px; }
+.army-heading .army-banner__copy > span:not(.eyebrow) { font-size: .8rem; }

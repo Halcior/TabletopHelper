@@ -174,7 +174,9 @@ function BattleDashboardView({ battleId }: { battleId?: string }) {
 
   const finalReport = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (terminalReportOpen) finalReport.current?.scrollIntoView({ block: 'start' })
+    if (!terminalReportOpen) return
+    finalReport.current?.focus({ preventScroll: true })
+    finalReport.current?.scrollIntoView({ block: 'start' })
   }, [terminalReportOpen])
 
   // Restore before the lobby guard. A hard reload starts with an unknown room
@@ -403,7 +405,7 @@ function BattleDashboardView({ battleId }: { battleId?: string }) {
         <Link className="button" to={`/battle/setup?rematch=${encodeURIComponent(session.setup.gameId)}`}>{tr("Play Rematch")}</Link>
         <Link className="button" to={`/archive/${encodeURIComponent(session.setup.gameId)}`}>{tr("Battle Archive")}</Link>
         <button className="terminal-report-toggle" onClick={() => setTerminalReportOpen((current) => !current)}>{terminalReportOpen ? tr('Hide Battle Report') : tr('View Battle Report')}</button>
-        {terminalReportOpen && <div ref={finalReport}><BattleReport session={session} /></div>}
+        {terminalReportOpen && <div ref={finalReport} tabIndex={-1} className="terminal-report"><BattleReport session={session} /></div>}
         <button className="terminal-report-toggle" onClick={() => setTerminalBoardOpen((current) => !current)}>{terminalBoardOpen ? tr('Hide battlefield replay') : tr('View battlefield replay')}</button>
         {terminalBoardOpen && <ObjectivesPanel session={session} dispatch={dispatch} replayRequest={replayRequest} replayEventId={replayEventId} onOpenDatasheet={setCompanionSelection} />}
         {terminalLogOpen && <div className="battle-terminal-log"><BattleLog session={session} onShowMap={showMapEvent} /></div>}

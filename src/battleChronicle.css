@@ -137,7 +137,9 @@
   .report-player h3 { font-size: 1.125rem; }
   .report-player > strong { grid-column: 2; grid-row: 1/4; font-size: 2.15rem; }
   .report-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .combat-source__selectors { grid-template-columns: 1fr; }
+  .combat-source.panel { gap: 6px; margin-block: 8px; padding: 8px 12px; }
+  .combat-source__selectors { grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr)); gap: 8px; }
+  .combat-source__selectors label { grid-template-rows: 1fr auto; }
   .chronicle-filters { gap: 6px; }
   .chronicle-filters button { flex: 1 1 auto; font-size: .8rem; padding: 8px 10px; }
   .report-filters { gap: 8px; }

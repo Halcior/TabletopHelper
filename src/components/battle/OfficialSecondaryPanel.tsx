@@ -64,19 +64,11 @@ function OfficialSecondaryForm({ session, playerId, editable }: OfficialSecondar
   const groupOrder = ['Ready to Score', 'Needs Confirmation', 'Carry Over / Discard']
   const cards = endTurn ? [...state.active].sort((a, b) => groupOrder.indexOf(reviewGroup(a.cardId as OfficialSecondaryId)) - groupOrder.indexOf(reviewGroup(b.cardId as OfficialSecondaryId))) : state.active
 
-  return <section className="panel secondary-panel official-secondary-panel">
+  return <section tabIndex={-1} className="panel secondary-panel official-secondary-panel">
     <div className="section-heading secondary-heading">
       <div><span className="eyebrow">{tr("Chapter Approved 2026–27 · ")}{fixed ? tr('Fixed') : tr('Tactical')}</span><h2>{session.setup.doubles?.forces.find((force) => force.captainPlayerId === playerId)?.name ?? player.name} {tr(" · Secondary Missions")}</h2></div>
       <div className="secondary-score"><strong>{getRoundSecondaryVp(session, playerId)} / 15</strong><span>{tr("round")}</span><small>{getGameSecondaryVp(session, playerId)} {tr(" / 45 game")}</small></div>
     </div>
-    {ffa && <RivalHelp />}
-    <InfoDisclosure label={tr("Secondary rules & table confirmations")}>
-    {ffa && <p className="context-note">{tr("FFA balance patch: each Rival card keeps the Rival assigned when drawn. Physical enemy presence checks both other armies; only kills by your own army against the assigned Rival count. Primary still uses Current Rival. NML is outside all deployment zones; fixed Territories A/B/C are a separate layer. Territory boundaries count as inside; “outside” requires wholly outside. Confirm distances and footprints at the table.")}</p>}
-    {ffa && fixed && <p className="context-note">{tr("Fixed is experimental in FFA because matchups affect target availability. Tactical is recommended.")}</p>}
-    <p className="context-note">{fixed
-      ? tr('Your two Fixed cards stay active. Each can score up to 20 VP during the battle; enter its award once per eligible turn.')
-      : tr('Draw two new cards every own Command phase even if you already hold cards. There is no free mulligan; New Orders can replace one card for 1 CP once per battle, and some cards have When Drawn replacements. Scored cards leave your hand. At the end of your turn, you may discard one or more cards to gain 1 CP total.')}</p>
-    </InfoDisclosure>
     <div className="secondary-deck-counts">
       <div><strong>{state.active.length}</strong><span>{tr("Active")}</span></div>
       <div><strong>{state.deck.length}</strong><span>{tr("Deck")}</span></div>
@@ -181,6 +173,14 @@ function OfficialSecondaryForm({ session, playerId, editable }: OfficialSecondar
     {canDiscard && selectedDiscard.length > 0 && <div className="review-actions"><button type="button" onClick={() => { discardOfficialAtEndTurn(playerId, selectedDiscard); setSelectedDiscard([]) }}>{tr("Discard ")}{selectedDiscard.length} {tr(" card(s) · gain 1 CP")}</button></div>}
     {editable && endTurn && officialWindowNeedsReview(session, playerId) && <div className="review-actions"><button type="button" onClick={() => acknowledgeOfficialWindow(playerId)}>{tr("Finished reviewing ")}{session.state.players[session.state.activePlayerId].name}{tr("’s turn · no more cards to score")}</button></div>}
     {editable && endTurn && officialWindowAcknowledged(session, playerId) && <p className="secondary-feedback" role="status">{tr("✓ This turn’s Secondary review is complete.")}</p>}
+    {ffa && <RivalHelp />}
+    <InfoDisclosure label={tr("Secondary rules & table confirmations")}>
+    {ffa && <p className="context-note">{tr("FFA balance patch: each Rival card keeps the Rival assigned when drawn. Physical enemy presence checks both other armies; only kills by your own army against the assigned Rival count. Primary still uses Current Rival. NML is outside all deployment zones; fixed Territories A/B/C are a separate layer. Territory boundaries count as inside; “outside” requires wholly outside. Confirm distances and footprints at the table.")}</p>}
+    {ffa && fixed && <p className="context-note">{tr("Fixed is experimental in FFA because matchups affect target availability. Tactical is recommended.")}</p>}
+    <p className="context-note">{fixed
+      ? tr('Your two Fixed cards stay active. Each can score up to 20 VP during the battle; enter its award once per eligible turn.')
+      : tr('Draw two new cards every own Command phase even if you already hold cards. There is no free mulligan; New Orders can replace one card for 1 CP once per battle, and some cards have When Drawn replacements. Scored cards leave your hand. At the end of your turn, you may discard one or more cards to gain 1 CP total.')}</p>
+    </InfoDisclosure>
     {state.scoreHistory.length > 0 && <details className="turn-review-details"><summary>{tr("Scoring history")}</summary><ul className="secondary-history">{state.scoreHistory.map((entry, index) => <li key={`${entry.round}-${entry.cardId}-${index}`}><span>{tr("Round ")}{entry.round} · {entry.cardName}</span><strong>+{entry.pointsAwarded} {tr(" VP")}</strong></li>)}</ul></details>}
     {(state.completed.length > 0 || state.discarded.length > 0) && <details className="turn-review-details"><summary>{tr("Completed & discarded cards")}</summary><ul className="secondary-history">{[...state.completed.map((card) => ({ ...card, label: 'Completed' })), ...state.discarded.map((card) => ({ ...card, label: 'Discarded' }))].map((card, index) => <li key={`${card.cardId}-${index}`}><span>{OFFICIAL_SECONDARY_BY_ID[card.cardId as OfficialSecondaryId]?.name ?? card.cardId}</span><strong>{tr(card.label)}</strong></li>)}</ul></details>}
   </section>

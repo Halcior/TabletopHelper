@@ -301,7 +301,7 @@ export function ArmyTracker({
     : quickUnitIds.flatMap((unitId) => selected.army.units.find((unit) => unit.id === unitId) ?? [])
 
   function openUnitCard(unitId: string) {
-    document.getElementById(`unit-card-${selected.player.id}-${unitId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    document.getElementById(`unit-card-${selected.player.id}-${unitId}`)?.scrollIntoView({ behavior: 'auto', block: 'start' })
   }
 
   return <div className="army-trackers">
@@ -316,12 +316,12 @@ export function ArmyTracker({
         : player.id === rivalPlayerId ? tr('Rival') : tr('Opponent')} · {army.faction}</small></button>)}
     </nav>
     <section key={selected.player.id} className="army-tracker-section">
-      <ArmyBanner army={selected.army} label={selected.player.name} />
-      <VisualPreferences army={selected.army} />
-      <Link className="army-appearance-link no-print" to={`/army/${encodeURIComponent(selected.army.id)}/appearance?battleId=${encodeURIComponent(session.setup.gameId)}`}>{tr("Appearance & photos")}</Link>
       <div className="army-heading">
-        <div><span className="eyebrow">{selected.player.name} {tr(" · Zone ")}{selected.player.deploymentZone ?? '—'}</span><h2>{selected.army.faction}</h2></div>
-        <strong>{selected.army.totalPoints} {tr(" pts")}</strong>
+        <ArmyBanner army={selected.army} label={`${selected.player.name}${tr(" · Zone ")}${selected.player.deploymentZone ?? '—'}`} />
+        <div className="army-heading__plain">
+          <div><span className="eyebrow">{selected.player.name} {tr(" · Zone ")}{selected.player.deploymentZone ?? '—'}</span><h2>{selected.army.faction}</h2></div>
+          <strong>{selected.army.totalPoints} {tr(" pts")}</strong>
+        </div>
       </div>
       {sharedMode && !canEditSelectedArmy && <div className="shared-army-readonly">
         <strong>{tr(canRecordSelectedArmyLosses ? 'Opponent army' : 'Opponent army · read only')}</strong>
@@ -356,6 +356,8 @@ export function ArmyTracker({
           onOpen={() => openUnitCard(unit.id)}
         />)}</div>
       </section>}
+      <VisualPreferences army={selected.army} />
+      <Link className="army-appearance-link no-print" to={`/army/${encodeURIComponent(selected.army.id)}/appearance?battleId=${encodeURIComponent(session.setup.gameId)}`}>{tr("Appearance & photos")}</Link>
       <div className="unit-grid">{visibleUnits.map((unit) => <UnitCard
         key={unit.id}
         unit={unit}

@@ -260,7 +260,14 @@ summary::marker { color: var(--gold); }
 .setup-primary-picker { grid-template-columns: minmax(0, 1fr); margin: 0 0 14px; padding: 16px; }
 .setup-primary-picker label { display: grid; gap: 6px; min-width: 0; }
 .setup-primary-picker select { width: 100%; min-width: 0; }
-.official-primary-panel { display: grid; gap: 10px; padding: 18px; }
+.official-primary-panel { display: grid; gap: 6px; padding: 14px; }
+.official-primary-panel > .section-heading, .official-secondary-panel > .secondary-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin-bottom: 0; overflow-wrap: anywhere; }
+.official-primary-panel > .section-heading h2 { font-size: 1.18rem; }
+.official-primary-panel > .section-heading > strong { align-self: end; }
+.official-secondary-panel .secondary-score { max-width: 7rem; }
+.official-secondary-panel .secondary-score small { text-align: end; }
+.info-disclosure__content a, .context-note a, .faction-emblem-gallery > a { display: inline-flex; min-height: 44px; min-width: 44px; align-items: center; }
+
 .official-primary-panel ul { margin: 0; padding-left: 19px; color: var(--paper); font-size: 0.84rem; line-height: 1.5; }
 .official-primary-panel li + li { margin-top: 6px; }
 .official-primary-panel a { width: fit-content; color: var(--gold-bright); font-size: 0.78rem; }
@@ -340,14 +347,15 @@ summary::marker { color: var(--gold); }
 .review-result--failed > span { color: var(--danger-bright); }
 .discard-choice { min-height: 54px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 
-.army-heading { margin-bottom: 14px; display: flex; justify-content: space-between; align-items: flex-end; }
+.army-heading__plain { margin-bottom: 14px; display: flex; justify-content: space-between; align-items: flex-end; }
+.army-heading .army-banner + .army-heading__plain { display: none; }
 .army-player-tabs { margin-bottom: 15px; display: grid; grid-template-columns: repeat(3, 1fr); }
 .army-player-tabs button { min-width: 0; display: grid; gap: 3px; text-align: left; }
 .army-player-tabs button span, .army-player-tabs button small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .army-player-tabs button small { color: var(--muted); font-weight: 500; }
 .army-player-tabs button.selected { border-color: var(--gold); color: var(--gold-bright); box-shadow: inset 0 -2px var(--gold); }
 .army-heading h2 { margin: 0; }
-.army-heading > strong { color: var(--gold-bright); }
+.army-heading__plain > strong { color: var(--gold-bright); }
 .army-tracker-section + .army-tracker-section { margin-top: 38px; padding-top: 30px; border-top: 1px solid var(--line-gold); }
 .unit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 12px; align-items: start; }
 .unit-card { overflow: hidden; }

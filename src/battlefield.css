@@ -40,7 +40,7 @@
 .objective-node--player-0 { --node-color: var(--player-0); }
 .objective-node--player-1 { --node-color: var(--player-1); }
 .objective-node--player-2 { --node-color: var(--player-2); }
-.objective-node__symbol { font-family: var(--font-mono); font-size: .95rem; font-weight: 800; }
+.objective-node__symbol { font-family: var(--font-mono); font-size: clamp(13px, .95rem, 18px); font-weight: 800; }
 /* Keep absolute coordinates stable during hover and tap. */
 .battlefield-canvas .objective-node:is(:hover, :active, [aria-pressed=true]) {
   transform: translate(-50%, -50%);

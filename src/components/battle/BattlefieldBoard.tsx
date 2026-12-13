@@ -149,7 +149,10 @@ export function BattlefieldBoard({
     )
     .slice(-10)
   const labelPoints = Object.entries(geometry.positions).flatMap(([id, point]) => point ? [{ id, ...view.toDisplay(point), owner: controllers[id] ? controllerName(id) : undefined }] : [])
-  const labelLayout = placeObjectiveLabels(labelPoints, canvasSize.width, canvasSize.height)
+  const compactLabels = canvasSize.width < 500
+  const labelLayout = compactLabels
+    ? { labels: [], overflowIds: [] }
+    : placeObjectiveLabels(labelPoints, canvasSize.width, canvasSize.height)
   const clusteredIds = labelPoints.filter((point) => labelPoints.some((other) => point.id !== other.id && Math.hypot((point.x - other.x) * canvasSize.width, (point.y - other.y) * canvasSize.height) < 44)).map((point) => point.id)
   const legendIds = [...new Set([...labelLayout.overflowIds, ...clusteredIds])]
 
@@ -464,6 +467,7 @@ export function BattlefieldBoard({
                 key={id}
                 type="button"
                 className={`objective-node objective-node--player-${playerIndex(controller)}${ownsHome ? ' is-active-home' : ''}${draft && !draft.locked ? ' is-editing' : ''}${!replay && !draft && liveObjectiveIds.includes(id) ? ' objective-node--live' : ''}`}
+                title={`${id} · ${controllerName(id)}`}
                 data-objective-id={id}
                 data-controller-id={controller ?? 'none'}
                 data-board-x={savedPoint.x}
@@ -472,7 +476,7 @@ export function BattlefieldBoard({
                 aria-label={tr(`Objective ${id} · ${controllerName(id)}${draft ? ' · drag to move' : ''}`, "Objective {0} · {1}{2}")}
                 aria-pressed={selectedId === id}
                 onClick={() => {
-              if (readOnly) return
+                  if (readOnly) return
                   if (!draft) setSelectedId(id)
                   else if (!draft.locked) setEditingFootprintId(id)
                 }}
@@ -539,11 +543,7 @@ export function BattlefieldBoard({
                 }}
               >
                 <span className="objective-node__symbol" aria-hidden="true">
-                  {id.endsWith('-HOME')
-                    ? 'H'
-                    : id.startsWith('CENTER')
-                      ? 'C'
-                      : 'N'}
+                  {id.replace(/-(HOME|NEUTRAL)$/, '').replace(/^CENTER$/, 'CTR').replace(/^CENTER-/, 'C').replace(/^EXPANSION-/, 'E')}
                 </span>
               </button>
             )

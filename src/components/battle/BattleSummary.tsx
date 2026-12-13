@@ -69,7 +69,7 @@ export function BattleSummary({
     <div className="battle-summary__actions">
       <button type="button" disabled={!canRestoreSession} title={!canRestoreSession ? restoreDisabledReason : undefined} onClick={onRestoreSession}>{completed ? tr('Undo end battle') : tr('Restore active session')}</button>
       <button type="button" onClick={onToggleLog}>{logOpen ? tr('Hide battle log') : tr('View battle log')}</button>
-      <Link className="button button--gold" to="/">{tr("Return home")}</Link>
+      <Link className="button" to="/">{tr("Return home")}</Link>
     </div>
     {!canRestoreSession && restoreDisabledReason && <p className="context-note">{restoreDisabledReason}</p>}
   </section>
