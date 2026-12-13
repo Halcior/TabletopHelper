@@ -5,7 +5,6 @@ import { VisualPreferences } from '../../features/factionVisuals/VisualPreferenc
 import { useFactionTheme } from '../../features/factionVisuals/preferences'
 import { themeStyle, unitRole } from '../../features/factionVisuals/themes'
 import { CombatControls } from './CombatControls'
-import { AppIcon } from '../AppIcon'
 import { useEffect, useMemo, useState } from 'react'
 import type { Army, UnitDefinition, UnitState, WeaponProfile } from '../../domain/army/types'
 import { getActiveMissionActionForUnit } from '../../domain/battle/missionActions'
@@ -219,8 +218,8 @@ function QuickUnitControl({
   const wounds = state.woundsRemaining ?? maximumWounds ?? 0
   const multiModel = unit.startingModels > 1
   const vital = multiModel
-    ? `${state.modelsAlive}/${unit.startingModels} models`
-    : maximumWounds ? `${wounds}/${maximumWounds} W` : state.destroyed ? 'Destroyed' : 'Active'
+    ? `${state.modelsAlive}/${unit.startingModels} ${tr("models")}`
+    : maximumWounds ? `${wounds}/${maximumWounds} W` : tr(state.destroyed ? 'Destroyed' : 'Active')
 
   return <article className={`recent-unit${state.destroyed ? ' is-destroyed' : ''}`}>
     <button className="recent-unit__identity" type="button" onClick={onOpen}>
