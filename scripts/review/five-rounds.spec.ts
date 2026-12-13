@@ -205,6 +205,12 @@ for (const mode of ['duel', 'doubles', 'ffa'] as const) {
       turns.push({ prev, phases, next })
     }
     await button('View Battle Report').waitFor()
+    const ranking = p.locator('.battle-summary__player')
+    await expect(ranking).toHaveCount(n)
+    if (mode === 'doubles') {
+      await expect(ranking).toContainText(['Team Alpha', 'Team Bravo'])
+      await expect(ranking).toContainText(['Player I + Player II', 'Player III + Player IV'])
+    }
     await screenshot('finish')
     await button('View Battle Report').click()
     await p
