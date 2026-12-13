@@ -50,7 +50,7 @@ W zakładkach pobocznych korekta CP na telefonie wymaga najpierw rozwinięcia wy
 
 ## Kod i dane
 
-- Zachowano React, TypeScript, Vite, Zustand, Dexie, Zod i Supabase. Porównanie z wersją bazową nie wykazuje zmian w domenie gry, zestawach zasad, persystencji, kliencie multiplayer, API ani SQL. Zachowano mechanikę Rival, istniejące rozliczenia, Undo/Redo i obsługę starszych sesji.
+- Zachowano React, TypeScript, Vite, Zustand, Dexie, Zod i Supabase. Porównanie z wersją bazową nie wykazuje zmian w domenie gry, zestawach zasad, modelu danych, API ani SQL. W kliencie multiplayer zastosowano jedną poprawkę wznawiania opisaną poniżej. Zachowano mechanikę Rival, istniejące rozliczenia, Undo/Redo i obsługę starszych sesji.
 - `visualSystem.css` określa kolejność warstw. `tacticalTheme.css` zawiera podstawowe zmienne. `styles.css` określa kontrolki i tekst. `tacticalCommand.css` odpowiada za komponenty bitwy, `battleDesk.css` za jej układ, `productPolish.css` za nawigację poza bitwą, a `appBackground.css` za tło. Usunięto `uiFocus.css`. Używane fonty Inter i Barlow Condensed są lokalne wraz z licencjami.
 - W podglądzie tej gałęzi Vite wyklucza zmienne połączenia Supabase. Przy pierwszym wejściu trzeba zaimportować [testową listę](../../test-data/1700.json). Stan zapisany w innej domenie nie pojawi się automatycznie.
 - Pomiar PostCSS objął wszystkie arkusze w `src`. Liczba deklaracji spadła z 8752 do 6787, reguł z 3204 do 2469, a użyć `!important` z 48 do 39. Pozostają m.in. wyjątki dla druku i ograniczenia animacji. Nie mierzyliśmy czasu renderowania na fizycznych telefonach.
@@ -66,6 +66,13 @@ Do każdej partii zaimportowano testowy plik New Recruit. Na telefonie 390 × 84
 | Doubles | 10 | 154 | 13–10 | [Start](games/doubles-start.webp) · [Rozliczenie](games/doubles-review.webp) · [Koniec](games/doubles-finish.webp) · [Raport](games/doubles-report.webp) |
 
 **Wcześniejsza niespójność w Doubles.** Podsumowanie pokazywało wszystkich czterech dowódców, chociaż raport poprawnie prezentował dwie drużyny. Z tego powodu pozostali członkowie drużyn mieli osobne pozycje z zerem. Podsumowanie korzysta teraz z istniejących wyników kapitanów i pokazuje nazwy drużyn wraz z ich składem. Po zmianie powtórzono pełny scenariusz Doubles z kontrolą obu wierszy. Algorytm wyliczania punktów pozostał bez zmian.
+
+## Usterki wykryte w testach regresji
+
+- **Wznowienie przez gościa.** W pokoju z osobnym wyborem armii czas startu był już zapamiętany, ale IndexedDB mogło jeszcze zawierać pustą listę z lobby. Gdy data się zgadzała, aplikacja pozostawiała lokalny skład nawet po odzyskaniu połączenia. Przy wznowieniu sprawdza teraz również obecność armii z zapisu serwera. Gdy ich brakuje, korzysta z istniejącej ścieżki odtworzenia stanu pokoju. Format zapisów i kolejka zdarzeń pozostają bez zmian.
+- **Mapa z 60 jednostkami.** Po przejściu z ekranu 1440 px na 390 px wybrany model przez chwilę miał pozycję obliczoną w pikselach poprzedniego widoku. Współrzędne wyświetlania są teraz proporcjonalne do aktualnego rozmiaru mapy. Pozycje zapisane w bitwie się nie zmieniły.
+- **Wydruk terenu.** Wymiary i źródło znalazły się w jednym bloku. Pozostawiono numer strony, wersję, daty weryfikacji i pełną tabelę pomiarową.
+- **Test odrzucania kart.** Przegląd zachowuje niewidoczną kopię formularza na czas rozliczenia. Scenariusz FFA próbował kliknąć również ukryte pola. Weryfikuje teraz liczbę dostępnych pól względem wszystkich kart w aktywnym rozliczeniu i zaznacza każdą z nich.
 
 ## Weryfikacja i ograniczenia
 
