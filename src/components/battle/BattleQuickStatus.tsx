@@ -1,5 +1,7 @@
 import { t as tr } from '../../features/i18n/locale'
 import { useState } from 'react'
+import { CommandDialog } from '../ui/CommandDialog'
+import { doublesForceForPlayer } from '../../domain/battle/doubles'
 import type { BattleSession } from '../../domain/battle/types'
 import { CAULDRON_RULESET_ID } from '../../rulesets/cauldronFFA3'
 import { useBattleStore } from '../../stores/battleStore'
@@ -13,6 +15,8 @@ export function BattleQuickStatus({
   session: BattleSession
   onOpenObjectives: () => void
 }) {
+  const [targetId, setTargetId] = useState<string | null>(null)
+  const target = targetId ? session.state.objectives[targetId] : undefined
   const [quickEditOpen, setQuickEditOpen] = useState(false)
   const dispatch = useBattleStore((state) => state.dispatch)
   const mulliganSecondary = useBattleStore((state) => state.mulliganSecondary)
@@ -39,17 +43,32 @@ export function BattleQuickStatus({
           : <ul className="quick-objective-list">
             {objectives.map((objective) => {
               const controller = objective.controllerPlayerId
-                ? session.state.players[objective.controllerPlayerId]?.name ?? tr('Unknown')
-                : tr('Uncontrolled')
+                ? doublesForceForPlayer(session.setup, objective.controllerPlayerId)?.name ?? session.state.players[objective.controllerPlayerId]?.name ?? tr('Unknown')
+                : tr('None')
               const controllerIndex = objective.controllerPlayerId
                 ? session.state.turnOrder.indexOf(objective.controllerPlayerId)
                 : -1
-              return <li className={`objective-chip objective-chip--player-${controllerIndex}`} key={objective.id}>
-                <strong>{objective.name}</strong>
-                <span className="objective-controller"><i aria-hidden="true" />{controller}</span>
+              return <li key={objective.id} className={objectives.length === 7 && objective.id === 'CENTER' ? 'quick-objective-centre' : undefined}>
+                <button className={`objective-chip objective-chip--player-${controllerIndex}`} type="button"
+                  aria-haspopup="dialog" onClick={() => setTargetId(objective.id)}>
+                  <strong>{objective.name}</strong>
+                  <span className="objective-controller">{controller}</span>
+                </button>
               </li>
             })}
           </ul>}
+        {target && <CommandDialog label={tr(`Set controller for ${target.name}`, 'Set controller for {0}')} onClose={() => setTargetId(null)}>
+          <section className="panel quick-objective-edit">
+            <div className="section-heading">
+              <h2>{tr('Quick objectives')}</h2>
+              <button type="button" onClick={() => setTargetId(null)}>{tr('Close')}</button>
+            </div>
+            <QuickObjectiveControls session={session} objectiveId={target.id} dispatch={event => {
+              dispatch(event)
+              setTargetId(null)
+            }} />
+          </section>
+        </CommandDialog>}
       </section>
     </div>
   )

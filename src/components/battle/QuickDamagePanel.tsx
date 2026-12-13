@@ -1,6 +1,7 @@
 import { t as tr } from '../../features/i18n/locale'
 import { useEffect, useState } from 'react'
 import type { BattleEventInput, BattleSession, CombatAttribution } from '../../domain/battle/types'
+import { doublesForceForPlayer } from '../../domain/battle/doubles'
 import { selectRecentUnits } from '../../domain/battle/recentUnits'
 import { buildBattleChronicle } from '../../domain/battle/chronicle'
 import { useBattleStore } from '../../stores/battleStore'
@@ -73,16 +74,25 @@ export function QuickDamagePanel({ session, dispatch, shared = false, viewerId, 
     const recorded = next.state.events.slice(session.state.events.length).find(entry => entry.type === 'UNIT_COMBAT_RESOLVED')
     setRecordedEventId(recorded?.id ?? null)
     const change = recorded && buildBattleChronicle(next).find(entry => entry.id === recorded.id)?.unitChange
-    setNotice(`Recorded · ${unit.name} · ${before.modelsAlive} → ${after.modelsAlive} models${change?.effectiveWoundsLost ? ` · ${change.effectiveWoundsLost} effective Wounds lost` : ''}. ${after.destroyed ? 'Unit destroyed.' : 'Saved to Chronicle.'}`)
+    const wounds = change?.effectiveWoundsLost ? tr(` · ${change.effectiveWoundsLost} effective Wounds lost`, '· {0} effective Wounds lost') : ''
+    const result = tr(after.destroyed ? 'Unit destroyed.' : 'Saved to Chronicle.')
+    setNotice(tr(`Recorded · ${unit.name} · ${before.modelsAlive} → ${after.modelsAlive} models${wounds}. ${result}`, 'Recorded · {0} · {1} → {2} models{3}. {4}'))
   }
   return <CommandDialog label={tr("Quick damage")} onClose={onClose}>
     <section className="quick-damage panel">
       <div className="section-heading"><div><span className="eyebrow">{tr("Combat Logging")}</span><h2>{tr("Quick damage")}</h2></div><button type="button" aria-label={tr("Close Quick damage")} onClick={onClose}>{tr("Close")}</button></div>
-      <label><span>{tr("Receiving army")}</span><select aria-label={tr("Receiving army")} value={targetId} onChange={event => { update({ playerId: event.target.value, unitId: '', source: {} }); setNotice('') }}>{session.setup.players.map(player => <option key={player.id} value={player.id}>{player.name} · {player.faction}</option>)}</select></label>
-      {recent.length > 0 && <div className="quick-damage__recent" aria-label={tr("Recently damaged units")}>{recent.map(entry => <button key={entry.unitId} type="button" onClick={() => update({ unitId: entry.unitId })}>{units.find(candidate => candidate.id === entry.unitId)?.name ?? entry.unitId}</button>)}</div>}
+      <label><span>{tr("Receiving army")}</span><select aria-label={tr("Receiving army")} value={targetId} onChange={event => { update({ playerId: event.target.value, unitId: '', source: {} }); setNotice('') }}>{session.setup.players.map(player => {
+        const team = doublesForceForPlayer(session.setup, player.id)
+        return <option key={player.id} value={player.id}>{team && `${team.name} · `}{player.name} · {player.faction}</option>
+      })}</select></label>
+      {recent.length > 0 && <div className="quick-damage__recent" aria-label={tr("Recently damaged units")}>{recent.map(entry => <button key={entry.unitId} type="button" aria-pressed={entry.unitId === unit?.id} onClick={() => { update({ unitId: entry.unitId }); setNotice('') }}>{units.find(candidate => candidate.id === entry.unitId)?.name ?? entry.unitId}</button>)}</div>}
       <label><span>{tr("Receiving unit")}</span><select aria-label={tr("Receiving unit")} value={unit?.id ?? ''} onChange={event => { update({ unitId: event.target.value }); setNotice('') }}>{units.map(entry => <option key={entry.id} value={entry.id}>{entry.name}{entry.leaderOfUnitId ? tr(' · Leader') : ''}{session.state.players[targetId].units[entry.id]?.destroyed ? tr(' · destroyed') : ''}</option>)}</select></label>
       {!canEdit && <p className="shared-readonly-note">{tr("Read only · you can record your own army’s losses, or enemy losses inflicted by your army during your force’s turn.")}</p>}
       <CombatSourcePicker session={session} targetPlayerId={targetId} value={source} onChange={value => update({ source: value })} disabled={!canEdit} lockedAttackerPlayerId={lockedAttacker} />
+      {unit && <div className="quick-damage__target">
+        <strong>{unit.name}</strong>
+        <span>{doublesForceForPlayer(session.setup, targetId)?.name ?? target.faction} · {target.name}</span>
+      </div>}
       {unit && <CombatControls key={`${targetId}:${unit.id}`} unit={unit} state={session.state.players[targetId].units[unit.id]} playerId={targetId} source={source} dispatch={record} canEdit={canEdit} damageOnly compact quickBatch />}
       <div className="quick-damage__notice" role="status" aria-label={tr("Quick damage confirmation")}>{notice || tr('Select losses after saves and allocation. One press records one event.')}</div>
       {notice && recordedEventId && <QuickUndoAction session={session} eventId={recordedEventId} />}

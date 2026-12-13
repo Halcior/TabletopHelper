@@ -1,4 +1,5 @@
 import { t as tr } from '../../features/i18n/locale'
+import './battleExperience.css'
 import { BATTLE_PHASES, type BattlePhase } from '../../domain/battle/types'
 
 const PHASE_LABELS: Record<BattlePhase, string> = {
@@ -9,7 +10,6 @@ const PHASE_LABELS: Record<BattlePhase, string> = {
   FIGHT: 'Fight',
   END_TURN: 'End',
 }
-const COMPACT_LABELS: Record<BattlePhase, string> = { COMMAND: 'Cmd', MOVEMENT: 'Move', SHOOTING: 'Shoot', CHARGE: 'Charge', FIGHT: 'Fight', END_TURN: 'End' }
 
 export function humanizePhase(phase: BattlePhase): string {
   return PHASE_LABELS[phase]
@@ -22,8 +22,8 @@ export function PhaseStepper({ phase }: { phase: BattlePhase }) {
       <ol>
         {BATTLE_PHASES.map((item, index) => {
           const state = index < currentIndex ? 'completed' : index === currentIndex ? 'current' : 'upcoming'
-          return <li className={`phase-step phase-step--${state}`} data-short-label={tr(COMPACT_LABELS[item])} aria-label={tr(`${tr(PHASE_LABELS[item])} · ${state}`, "{0} · {1}")} aria-current={state === 'current' ? 'step' : undefined} key={item}>
-            <span aria-hidden="true">{state === 'completed' ? '✓' : index + 1}</span>
+          return <li className={`phase-step phase-step--${state}`} aria-label={tr(`${tr(PHASE_LABELS[item])} · ${state}`, "{0} · {1}")} aria-current={state === 'current' ? 'step' : undefined} key={item}>
+            <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
             <strong>{tr(PHASE_LABELS[item])}</strong>
           </li>
         })}
