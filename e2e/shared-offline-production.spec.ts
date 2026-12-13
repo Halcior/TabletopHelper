@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { dismissSecondaryReveal, importTestArmy, phone, scoreCard, setupBattlefield } from './helpers'
+import { startLocalBattleForSharing, dismissSecondaryReveal, importTestArmy, phone, scoreCard, setupBattlefield } from './helpers'
 import { MockSupabase } from './mockSupabase'
 
 test('started multiplayer battle reloads on a network-offline phone and syncs its pending action on reconnect', async ({ browser }) => {
@@ -12,8 +12,7 @@ test('started multiplayer battle reloads on a network-offline phone and syncs it
     await importTestArmy(host.page)
     await setupBattlefield(host.page)
     await host.page.getByLabel('Guidance level').selectOption('fast')
-    await host.page.getByRole('button', { name: 'Start locally' }).click()
-    await host.page.goto('/shared')
+    await startLocalBattleForSharing(host.page)
     await host.page.getByText('Legacy: share an existing local battle').click()
     await host.page.getByRole('button', { name: 'Share existing battle' }).click()
     const code = (await host.page.locator('.shared-room-focus__code strong').textContent())!.trim()

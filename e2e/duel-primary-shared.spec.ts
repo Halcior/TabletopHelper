@@ -1,6 +1,6 @@
 import { setupBattlefield, setupRules, setupCommanders } from './helpers'
 import { expect, test } from '@playwright/test'
-import { dismissSecondaryReveal, importTestArmy, phone, scoreCard, selectPanel } from './helpers'
+import { startLocalBattleForSharing, dismissSecondaryReveal, importTestArmy, phone, scoreCard, selectPanel } from './helpers'
 import { MockSupabase } from './mockSupabase'
 
 test('two phones review their own asymmetric Primary, including opponent-turn Punishment', async ({ browser }) => {
@@ -18,8 +18,7 @@ test('two phones review their own asymmetric Primary, including opponent-turn Pu
     await setupBattlefield(alpha.page)
     await alpha.page.getByLabel('Guidance level').selectOption('fast')
     await setupBattlefield(alpha.page)
-    await alpha.page.getByRole('button', { name: 'Start locally' }).click()
-    await alpha.page.goto('/shared')
+    await startLocalBattleForSharing(alpha.page)
     await alpha.page.getByText('Legacy: share an existing local battle').click()
     await alpha.page.getByRole('button', { name: 'Share existing battle' }).click()
     const code = (await alpha.page.locator('.shared-room-focus__code strong').textContent())!.trim()
