@@ -1,10 +1,11 @@
+import { AppIcon } from '../components/AppIcon'
 import { WarChronicle } from '../features/warChronicle/WarChronicle'
 import { activeCampaignBattles, type Campaign } from '../features/campaigns/model'
 import { cloudCampaigns } from '../features/campaigns/repository'
 import { useRemote } from '../features/social/hooks'
 import { setBattlePresetPinned, useBattlePresets } from '../features/battleLegacy/presets'
 import { database } from '../persistence/storage'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { liveQuery } from 'dexie'
 import { Link, useParams } from 'react-router-dom'
 import { t as tr } from '../features/i18n/locale'
@@ -22,6 +23,8 @@ export default function BattleArchive() {
   const owner = account ?? 'guest'
   const self = account ?? 'local:self'
   const { archiveId } = useParams()
+  const participants = useRef<HTMLElement>(null)
+  const [loaded, setLoaded] = useState(false)
   const [records, setRecords] = useState<ArchiveRecord[]>([])
   const [localCampaigns, setLocalCampaigns] = useState<Campaign[]>([])
   const remoteCampaigns = useRemote(async () => ({ forOwner:owner, items:await cloudCampaigns(owner) }), [owner], true)
@@ -36,10 +39,10 @@ export default function BattleArchive() {
   const [view, setView] = useState<'report' | 'chronicle' | 'replay' | 'war'>('report')
   const [mapRequest, setMapRequest] = useState({ eventId: '', request: 0 })
   useEffect(() => {
-    setRecords([]); setError(''); setIdentity(self)
+    setLoaded(false); setRecords([]); setError(''); setIdentity(self)
     void prepareArchive(owner).catch(e => setError(errorText(e)))
     const campaignSub = liveQuery(() => database.campaigns.where('ownerId').equals(owner).toArray()).subscribe(setLocalCampaigns)
-    const sub = liveQuery(() => listArchive(owner)).subscribe({ next: setRecords, error: e => setError(errorText(e)) })
+    const sub = liveQuery(() => listArchive(owner)).subscribe({ next: rows => { setRecords(rows); setLoaded(true) }, error: e => { setError(errorText(e)); setLoaded(true) } })
     return () => { sub.unsubscribe(); campaignSub.unsubscribe() }
   }, [owner])
   useEffect(() => {
@@ -61,22 +64,39 @@ export default function BattleArchive() {
   const number = (value: number | null) => value === null ? '—' : value.toFixed(1)
   const resultTable = (items: typeof results) => <div className="legacy-table"><table><thead><tr><th>{tr('Date')}</th><th>{tr('Result')}</th><th>VP</th><th>{tr('VP difference')}</th><th>{tr('Faction')}</th></tr></thead><tbody>{items.map(row => <tr key={row.record.id}><td><Link to={`/archive/${encodeURIComponent(row.record.id)}`}>{new Date(row.date).toLocaleDateString()}</Link></td><td>{tr(row.result)}</td><td>{row.vp}</td><td>{row.margin}</td><td>{row.faction}</td></tr>)}</tbody></table></div>
   return <main className="page-shell legacy-page">
-    <header className="panel legacy-hero"><span className="eyebrow">Battle Legacy</span><h1>{tr('Battle Archive')}</h1><p>{tr('Recorded battles. Lasting rivalries.')}</p><div className="legacy-actions"><Link className="button" to="/campaigns">{tr("Narrative Campaigns")}</Link>{account && <button disabled={busy} onClick={() => void act(() => importDeviceArchive(owner))}>{tr('Import device archive into this account')}</button>}{account && <button disabled={busy} onClick={() => void act(() => syncArchive(owner))}>{tr('Sync private archive')}</button>}</div><small>{tr('Private to this account; guests keep their archive on this device. Sync is explicit.')}</small></header>
+    <header className="legacy-hero">
+      <div>
+        <span className="eyebrow"><AppIcon name="log" />{tr('Battles')} · {loaded ? records.length : '…'}</span>
+        <h1>{tr('Battle Archive')}</h1>
+        <small>{tr('Private to this account; guests keep their archive on this device. Sync is explicit.')}</small>
+      </div>
+      <div className="legacy-actions">
+        <Link className="button" to="/campaigns"><AppIcon name="mission" />{tr("Narrative Campaigns")}</Link>
+        {account && <button disabled={busy} onClick={() => void act(() => importDeviceArchive(owner))}>{tr('Import device archive into this account')}</button>}
+        {account && <button disabled={busy} onClick={() => void act(() => syncArchive(owner))}>{tr('Sync private archive')}</button>}
+      </div>
+    </header>
     {error && <p role="alert">{tr(error)}</p>}
     {records.filter(record => record.cloudConflict).map(record => <section className="panel" key={record.id}><h2>{tr('Archive sync conflict')}</h2><p>{record.session.setup.players.map(p => p.name).join(' · ')}</p><p>{tr('Local identities')}: {Object.values(record.identities).map(i => i.label).join(' / ') || '—'} · {tr(record.withdrawn ? 'Withdrawn' : 'Completed')}</p><p>{tr('Cloud identities')}: {Object.values(record.cloudConflict!.record.identities).map(i => i.label).join(' / ') || '—'} · {tr(record.cloudConflict!.record.withdrawn ? 'Withdrawn' : 'Completed')}</p><div className="legacy-actions"><button disabled={busy} onClick={() => void act(() => resolveArchiveConflict(owner, record.id, 'cloud'))}>{tr('Use cloud version')}</button><button disabled={busy} onClick={() => void act(() => resolveArchiveConflict(owner, record.id, 'local'))}>{tr('Keep local version for next sync')}</button></div></section>)}
-    {selected ? <>
-      <Link className="button" to={`/battle/setup?rematch=${encodeURIComponent(selected.id)}`}>{tr("Play Rematch")}</Link>
-      <div className="legacy-actions">{campaignLinks(selected.id)}</div>
-      <Link to="/archive">← {tr('All battles')}</Link>
-      <section className="panel"><h2>{tr('Participants')}</h2><p>{tr('Link identities explicitly to include a battle in statistics. Names alone never identify a person.')}</p>
-        {selected.session.setup.players.map(player => <div key={player.id} className="legacy-participant"><strong>{player.name}</strong><select aria-label={`${tr('Identity')} · ${player.name}`} value={selected.identities[player.id]?.id ?? ''} disabled={busy} onChange={event => void act(() => saveArchiveMetadata(setParticipant(selected, player.id, event.target.value, identities.get(event.target.value) ?? event.target.value)))}><option value="">{tr('Unlinked')}</option>{[...identities].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select><form onSubmit={event => { event.preventDefault(); const input = new FormData(event.currentTarget).get('label')?.toString().trim() ?? ''; if (input) void act(() => saveArchiveMetadata(setParticipant(selected, player.id, `local:${input.toLocaleLowerCase()}`, input))) }}><input name="label" maxLength={100} aria-label={`${tr('Local identity')} · ${player.name}`} placeholder={tr('Local identity')} /><button disabled={busy}>{tr('Link')}</button></form></div>)}
-      </section>
+    {!loaded ? <p role="status">{tr('Battle Archive')}…</p> : selected ? <>
+      <div className="legacy-actions legacy-rematch">
+        <Link to="/archive">{tr('All battles')}</Link>
+        <button onClick={() => {
+          participants.current?.focus({ preventScroll: true })
+          participants.current?.scrollIntoView({ block: 'start' })
+        }}>{tr('Participants')}</button>
+        <Link className="button button--gold" to={`/battle/setup?rematch=${encodeURIComponent(selected.id)}`}>{tr("Play Rematch")}</Link>
+        <div className="legacy-actions">{campaignLinks(selected.id)}</div>
+      </div>
       {!archiveFacts(selected).reliable && <p className="context-note">{tr('Incomplete historical data. This battle is excluded from statistics.')}</p>}
       <nav className="legacy-actions" aria-label={tr('Archived battle view')}>{(['report', 'chronicle', 'replay', 'war'] as const).map(value => <button key={value} aria-pressed={view === value} onClick={() => setView(value)}>{tr(value === 'report' ? 'Battle Report' : value === 'chronicle' ? 'Chronicle' : value === 'war' ? 'War Chronicle 2.0' : 'Tactical Replay')}</button>)}</nav>
       {view === 'war' && <WarChronicle key={selected.id} record={selected} campaigns={campaigns} />}
       {view === 'report' && <BattleReport session={archiveFacts(selected).session} />}
       {view === 'chronicle' && <BattleLog session={archiveFacts(selected).session} onShowMap={eventId => { setMapRequest(current => ({ eventId, request: current.request + 1 })); setView('replay') }} />}
       {view === 'replay' && <BattlefieldBoard key={selected.id} session={archiveFacts(selected).session} dispatch={() => {}} tactical replayRequest={mapRequest.request} replayEventId={mapRequest.eventId} />}
+      <section className="panel legacy-identities" ref={participants} tabIndex={-1}><h2>{tr('Participants')}</h2><p>{tr('Link identities explicitly to include a battle in statistics. Names alone never identify a person.')}</p>
+        {selected.session.setup.players.map(player => <div key={player.id} className="legacy-participant"><strong>{player.name}</strong><select aria-label={`${tr('Identity')} · ${player.name}`} value={selected.identities[player.id]?.id ?? ''} disabled={busy} onChange={event => void act(() => saveArchiveMetadata(setParticipant(selected, player.id, event.target.value, identities.get(event.target.value) ?? event.target.value)))}><option value="">{tr('Unlinked')}</option>{[...identities].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select><form onSubmit={event => { event.preventDefault(); const input = new FormData(event.currentTarget).get('label')?.toString().trim() ?? ''; if (input) void act(() => saveArchiveMetadata(setParticipant(selected, player.id, `local:${input.toLocaleLowerCase()}`, input))) }}><input name="label" maxLength={100} aria-label={`${tr('Local identity')} · ${player.name}`} placeholder={tr('Local identity')} /><button disabled={busy}>{tr('Link')}</button></form></div>)}
+      </section>
     </> : archiveId ? <p role="status">{tr('Battle not found in this account archive.')}</p> : <>
       <nav className="legacy-actions" aria-label={tr('Archive navigation')}>{(['archive', 'statistics', 'rivalries'] as const).map(value => <button key={value} aria-pressed={section === value} onClick={() => setSection(value)}>{tr(value === 'archive' ? 'Battles' : value === 'statistics' ? 'Player Statistics' : 'Rivalries — Head to Head')}</button>)}</nav>
       {section === 'archive' && presetError && <p role="alert">{tr('Could not load battle presets.')}</p>}
@@ -84,9 +104,18 @@ export default function BattleArchive() {
         <Link className="button" to={`/battle/setup?preset=${encodeURIComponent(preset.id)}`}>{preset.name}</Link>
         <button type="button" disabled={busy} onClick={() => void act(() => setBattlePresetPinned(owner, preset.id, !preset.pinned))}>{tr(preset.pinned ? 'Unpin from Command Hub' : 'Pin to Command Hub')}</button>
       </div>)}</section>}
-      {section === 'archive' ? <div className="legacy-grid">{records.length === 0 && <p>{tr('No completed battles in this archive yet.')}</p>}{records.map(record => {
+      {section === 'archive' ? <div className="legacy-grid">{records.length === 0 && <section className="legacy-empty">
+          <AppIcon name="log" />
+          <p>{tr('No completed battles in this archive yet.')}</p>
+          <Link className="button button--gold" to="/battle/setup">{tr('New battle')}<AppIcon name="next" /></Link>
+        </section>}{records.map(record => {
         const facts = archiveFacts(record)
-        return <article key={record.id} className="panel legacy-card"><span className="eyebrow">{facts.format} · {new Date(facts.endedAt).toLocaleDateString()}</span><h2>{record.session.setup.players.map(p => p.name).join(' · ')}</h2><p>{facts.report.ranking.map(row => `${row.faction}: ${row.vp} VP`).join(' / ')}</p><strong>{tr(facts.report.winnerPlayerIds.length > 1 ? 'Draw' : 'Winner')}: {facts.report.ranking.filter(r => facts.report.winnerPlayerIds.includes(r.playerId)).map(r => r.name).join(' / ') || '—'}</strong><small>{tr('Rounds')}: {facts.report.roundsPlayed} · {facts.durationMs === null ? tr('Duration unknown') : `${Math.round(facts.durationMs / 60000)} min`}</small><div className="legacy-actions">{campaignLinks(record.id)}</div>{!facts.reliable && <small>{tr('Incomplete historical data')}</small>}<Link className="button" to={`/archive/${encodeURIComponent(record.id)}`}>{tr('Open battle')}</Link></article>
+        return <article key={record.id} className="panel legacy-card"><span className="eyebrow">{facts.format} · {new Date(facts.endedAt).toLocaleDateString()}</span><h2 className="sr-only">{record.session.setup.players.map(p => p.name).join(' · ')}</h2><ol className="legacy-ranks">{facts.report.ranking.map(row => <li key={row.playerId}>
+          <span>{row.name}<small>{row.faction}</small></span><strong>{row.vp} VP</strong>
+        </li>)}</ol><strong>{tr(facts.report.winnerPlayerIds.length > 1 ? 'Draw' : 'Winner')}: {facts.report.ranking.filter(r => facts.report.winnerPlayerIds.includes(r.playerId)).map(r => r.name).join(' / ') || '—'}</strong><small>{tr('Rounds')}: {facts.report.roundsPlayed} · {facts.durationMs === null ? tr('Duration unknown') : `${Math.round(facts.durationMs / 60000)} min`}</small><div className="legacy-actions">{campaignLinks(record.id)}</div>{!facts.reliable && <small>{tr('Incomplete historical data')}</small>}<div className="legacy-entry-actions">
+          <Link className="button" to={`/archive/${encodeURIComponent(record.id)}`}>{tr('Open battle')}<AppIcon name="next" /></Link>
+          <Link className="button" to={`/battle/setup?rematch=${encodeURIComponent(record.id)}`}>{tr('Play Rematch')}</Link>
+        </div></article>
       })}</div> : <>
         <div className="legacy-actions"><label>{tr('Format')}<select aria-label={tr('Format')} value={format} onChange={e => setFormat(e.target.value as BattleFormat)}>{(['1v1', 'FFA', '2v2'] as const).map(f => <option key={f}>{f}</option>)}</select></label><label>{tr('Player')}<select aria-label={tr('Player')} value={identity} onChange={e => setIdentity(e.target.value)}>{[...identities].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>{section === 'rivalries' && <label>{tr('Opponent')}<select aria-label={tr('Opponent')} value={opponent} onChange={e => setOpponent(e.target.value)}><option value="">{tr('Choose opponent')}</option>{[...identities].filter(([id]) => id !== identity).map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>}</div>
         {format === 'FFA' && <p>{tr('FFA results describe the whole battle. A higher VP than one opponent is not a head-to-head victory. Margin is measured against the best opposing score.')}</p>}

@@ -36,7 +36,8 @@ import { SharedPlayerPerspective } from '../components/battle/SharedPlayerPerspe
 import { SharedSessionStatus } from '../components/battle/SharedSessionStatus'
 import { SharedSyncWarning } from '../components/battle/SharedSyncWarning'
 import { downloadBattleDiagnosticReport } from '../diagnostics/battleReport'
-import { canUndo } from '../domain/battle/selectors'
+import '../battleDesk.css'
+import { canUndo, totalScore } from '../domain/battle/selectors'
 import { BATTLE_PHASES } from '../domain/battle/types'
 import { buildBattleContext } from '../domain/context'
 import { selectNextBattleAction } from '../domain/context/progression'
@@ -95,11 +96,29 @@ function BattleDashboardView({ battleId }: { battleId?: string }) {
   const headerRef = useRef<HTMLElement>(null)
   const [headerHeight, setHeaderHeight] = useState(88)
   const panelScroll = useRef<Partial<Record<DashboardTab, number>>>({})
+  const [scoresOpen, setScoresOpen] = useState(false)
+  const cardsPanel = useRef<HTMLElement>(null)
+
+  function openMissions(cardId?: string) {
+    panelScroll.current.cards = 0
+    setTab('cards')
+    if (!cardId) return
+    requestAnimationFrame(() => {
+      const card = cardsPanel.current?.querySelector<HTMLElement>(
+        cardId === 'secondary' ? '.official-secondary-panel' : `[data-secondary-id="${CSS.escape(cardId)}"]`,
+      )
+      if (!card) return
+      card.focus({ preventScroll: true })
+      card.scrollIntoView({ block: 'start', behavior: 'instant' })
+    })
+  }
   function setTab(item: DashboardTab) {
+    setScoresOpen(false)
     if (item !== tab) {
       panelScroll.current[tab] = window.scrollY
       requestAnimationFrame(() => window.scrollTo({ top: panelScroll.current[item] ?? 0, behavior: 'instant' }))
     }
+    if (item === tab) window.scrollTo({ top: 0, behavior: 'instant' })
     setSelectedTab(item)
     setVisitedPanels((current) => current.has(item) ? current : new Set([...current, item]))
     setMoreOpen(false)
@@ -145,6 +164,20 @@ function BattleDashboardView({ battleId }: { battleId?: string }) {
   useEffect(() => {
     if (battleId) void loadBattle(battleId)
   }, [battleId, loadBattle])
+
+  // The final confirmation can be several screens below the result.
+  useEffect(() => {
+    if (session?.state.status && session.state.status !== 'active') {
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    }
+  }, [session?.state.status])
+
+  const finalReport = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!terminalReportOpen) return
+    finalReport.current?.focus({ preventScroll: true })
+    finalReport.current?.scrollIntoView({ block: 'start' })
+  }, [terminalReportOpen])
 
   // Restore before the lobby guard. A hard reload starts with an unknown room
   // status; redirecting at that point unmounts the status component that used
@@ -300,10 +333,12 @@ function BattleDashboardView({ battleId }: { battleId?: string }) {
     setTab('army')
   }
 
+  const compact = tab !== 'overview' || reviewOpen || (turnReviewOpen && cauldronTurnReview)
+
   if (tableMode) return <TableMode session={session} onClose={() => setTableMode(false)} />
 
   return (
-    <div className="battle-page" style={{ '--battle-hud-height': `${headerHeight}px` } as CSSProperties}>
+    <div className="battle-page" data-compact={compact} data-panel={tab} style={{ '--battle-hud-height': `${headerHeight}px` } as CSSProperties}>
       {companionSelection && <Suspense fallback={<p role="status">{tr('Loading Companion…')}</p>}>
         <BattleCompanion session={session} viewerId={viewerPlayerId} shared={sharedBattle}
           initialSelection={companionSelection === 'default' ? undefined : companionSelection} onClose={() => setCompanionSelection(null)} />
@@ -311,19 +346,23 @@ function BattleDashboardView({ battleId }: { battleId?: string }) {
       {damageSelection && <QuickDamagePanel session={session} dispatch={dispatch} shared={sharedBattle} viewerId={viewerPlayerId}
         initialSelection={damageSelection === 'default' ? undefined : damageSelection} onClose={() => setDamageSelection(null)} />}
       <header ref={headerRef} className={`battle-status battle-status--player-${activePlayerIndex}${liveFeedback.phaseChanged ? ' battle-transition-live' : ''}`}>
-        <div className="battle-round"><span>{tr("Battle round")}</span><strong>{session.state.round}<small>/ {session.state.maxRounds}</small></strong></div>
+        <Link className="battle-home" to="/" aria-label={tr("TabletopHelper home")} title={tr("Home")}>
+          <AppIcon name="mark" /><span>Tabletop<strong>Helper</strong></span>
+        </Link>
         <div className="battle-turn">
-          <span className="battle-turn__eyebrow"><span className="battle-wordmark">Tabletop<strong>Helper</strong></span><span>{battleActive ? tr(`${active.name} turn`, "{0} turn") : tr('Session status')}</span></span>
-          <h1 aria-label={tr(headerTitle)}><span className="hud-round">{tr("Round ")}{session.state.round} / {session.state.maxRounds} · </span>{tr(headerTitle)}</h1>
-          {battleActive && <div className="battle-turn__mobile-meta" aria-label={tr(`Active commander ${active.name}${rival ? `, Rival ${rival.name}` : ''}`, "Active commander {0}{1}")}>
-            <strong>{tr("Active: ")}{active.name}</strong>
-            {rival && <span>{cauldron && session.setup.players.length === 3 ? tr('Primary Rival') : tr('Rival')}: {rival.name}</span>}
-          </div>}
+          <div className="battle-turn__mobile-meta">
+            <span className="battle-round">{tr('Round')} {session.state.round}/{session.state.maxRounds}</span>
+            {battleActive && <strong>{tr("Active: ")}{activeSideName}</strong>}
+          </div>
+          <h1 aria-label={tr(headerTitle)} aria-live="polite">{tr(headerTitle)}</h1>
         </div>
         <div className="battle-context">
+          {battleActive && <button className="companion-launch" aria-label="Battle Companion" title="Battle Companion" onClick={() => setCompanionSelection('default')}>
+            <AppIcon name="book" /><span>Battle Companion</span>
+          </button>}
           <InfoDisclosure label={tr("Session details")} className="hud-session-details">
           <RulesSourceBadge source={battleRules.source} />
-          {battleActive && rival && <div className="rival-callout"><span>{tr("Current Rival")}</span><strong>{rival.name}</strong></div>}
+          {battleActive && rival && <div className="rival-callout"><span>{tr("Current Rival")}</span><strong>{rivalSideName}</strong></div>}
           {battleActive && <span className={`mode-badge mode-badge--${guidanceLevel}`}>{guidanceLevel} {tr(" mode")}</span>}
           {cauldron && <span className="ruleset-label">{cauldronModeLabel}</span>}
           {officialSecondary && <span className="ruleset-label">{tr("Chapter Approved · ")}{secondaryStrategyFor(session, primaryViewerId) === 'fixed' ? tr('Fixed') : tr('Tactical')}</span>}
@@ -366,11 +405,21 @@ function BattleDashboardView({ battleId }: { battleId?: string }) {
         <Link className="button" to={`/battle/setup?rematch=${encodeURIComponent(session.setup.gameId)}`}>{tr("Play Rematch")}</Link>
         <Link className="button" to={`/archive/${encodeURIComponent(session.setup.gameId)}`}>{tr("Battle Archive")}</Link>
         <button className="terminal-report-toggle" onClick={() => setTerminalReportOpen((current) => !current)}>{terminalReportOpen ? tr('Hide Battle Report') : tr('View Battle Report')}</button>
-        {terminalReportOpen && <BattleReport session={session} />}
+        {terminalReportOpen && <div ref={finalReport} tabIndex={-1} className="terminal-report"><BattleReport session={session} /></div>}
         <button className="terminal-report-toggle" onClick={() => setTerminalBoardOpen((current) => !current)}>{terminalBoardOpen ? tr('Hide battlefield replay') : tr('View battlefield replay')}</button>
         {terminalBoardOpen && <ObjectivesPanel session={session} dispatch={dispatch} replayRequest={replayRequest} replayEventId={replayEventId} onOpenDatasheet={setCompanionSelection} />}
         {terminalLogOpen && <div className="battle-terminal-log"><BattleLog session={session} onShowMap={showMapEvent} /></div>}
       </main> : <>
+        <PhaseStepper phase={session.state.phase} />
+        {compact && <button className="score-toggle" type="button" aria-expanded={scoresOpen} aria-controls="battle-scores" onClick={() => setScoresOpen(!scoresOpen)}>
+          {session.state.turnOrder.map((id) => {
+            const player = session.state.players[id]
+            const name = doublesForceForPlayer(session.setup, id)?.name ?? player.name
+            return <span key={id}><b>{name}</b><span>{totalScore(player)} VP · {player.cp} CP</span></span>
+          })}
+          <AppIcon name="chevron" />
+        </button>}
+        <div className="battle-scores" id="battle-scores" data-expanded={scoresOpen}>
         <Scoreboard
           session={session}
           rivalPlayerId={rivalId}
@@ -379,8 +428,11 @@ function BattleDashboardView({ battleId }: { battleId?: string }) {
           viewerPlayerId={viewerPlayerId}
           feedback={liveFeedback}
         />
+        {rival && cauldron && session.setup.players.length === 3 && <div className="battle-rival">
+          <AppIcon name="target" />{tr('Primary Rival')} <strong>{rivalSideName}</strong>
+        </div>}
+        </div>
         <BattleClock session={session} />
-        <PhaseStepper phase={session.state.phase} />
         {officialSecondary && session.setup.players.length === 3 && <RivalRotationNotice session={session} playerId={primaryViewerId} />}
         {sharedBattle && <SharedSyncWarning battleId={session.setup.gameId} />}
         {sharedBattle && <div className={`shared-flow-notice${canControlTurn ? ' shared-flow-notice--active' : ''}`}>
@@ -423,7 +475,6 @@ function BattleDashboardView({ battleId }: { battleId?: string }) {
           }}
         />}
         <div className="battle-workspace" hidden={reviewOpen || (turnReviewOpen && cauldronTurnReview)}>
-          <button className="button companion-launch" onClick={() => setCompanionSelection('default')}>Battle Companion</button>
           <nav className="battle-tabs" aria-label={tr("Battle panels")}>
             {dashboardTabs.map((item) => (
               <button aria-pressed={tab === item} className={`${tab === item ? 'selected ' : ''}${['log', 'report'].includes(item) ? 'battle-tabs__desktop' : ''}`} key={item} onClick={() => setTab(item)}><AppIcon name={DASHBOARD_TAB_ICONS[item]} /><span>{tr(item === 'overview' ? 'Battle' : item === 'log' ? 'Chronicle' : item.charAt(0).toUpperCase() + item.slice(1))}</span></button>
@@ -443,18 +494,18 @@ function BattleDashboardView({ battleId }: { battleId?: string }) {
           <main className="battle-content">
             <section className="battle-panel" hidden={tab !== 'overview'} aria-label={tr("Battle overview")}>
             {(officialPrimary || duelPrimary) && <section className="battle-mission-strip" aria-label={tr("Mission score summary")}>
-              <button type="button" className="battle-mission-strip__metric" onClick={() => setTab('cards')} aria-label={tr("Open mission cards: Primary")}>
+              <button type="button" className="battle-mission-strip__metric" onClick={() => openMissions()} aria-label={tr("Open mission cards: Primary")}>
                 <span className="battle-mission-strip__label">{tr("Primary · ")}{duelPrimary ? getDuelMission(session, primaryViewerId).name : OFFICIAL_PRIMARY_MISSIONS[getOfficialPrimaryId(session, primaryViewerId)].name}</span>
                 <strong>{session.state.players[primaryViewerId]?.score.primary ?? 0}<small> {tr(" VP")}</small></strong>
               </button>
-              {officialSecondary && <button type="button" className="battle-mission-strip__metric" onClick={() => setTab('cards')} aria-label={tr("Open mission cards: Secondary")}>
+              {officialSecondary && <button type="button" className="battle-mission-strip__metric" onClick={() => openMissions("secondary")} aria-label={tr("Open mission cards: Secondary")}>
                 <span className="battle-mission-strip__label">{tr("Secondary · ")}{secondaryStrategyFor(session, primaryViewerId) === 'fixed' ? tr('Fixed') : tr('Tactical')}</span>
                 <strong>{session.state.players[primaryViewerId]?.score.secondary ?? 0}<small> {tr(" VP")}</small></strong>
               </button>}
             </section>}
             {battleContext && <div className="tactical-dashboard tactical-dashboard--context">
               <div className="tactical-column tactical-column--primary">
-                <BattleFocus session={session} playerId={primaryViewerId} onDamage={() => setDamageSelection('default')} onObjectives={() => setTab('objectives')} onCards={() => setTab('cards')} onReview={canControlTurn ? () => setTurnReviewOpen(true) : undefined} />
+                <BattleFocus session={session} playerId={primaryViewerId} onObjectives={() => setTab('objectives')} onCards={openMissions} onReview={canControlTurn ? () => setTurnReviewOpen(true) : undefined} />
                 <ContextCommandCentre
                   context={battleContext}
                   session={session}
@@ -504,7 +555,7 @@ function BattleDashboardView({ battleId }: { battleId?: string }) {
               session={session} dispatch={dispatch} liveObjectiveIds={liveFeedback.objectiveIds} replayRequest={replayRequest} replayEventId={replayEventId}
               onEditingChange={setBoardEditing} active={tab === 'objectives' && !turnReviewOpen && !reviewOpen}
               onOpenDatasheet={setCompanionSelection} onOpenDamage={setDamageSelection} /></section>}
-            {visitedPanels.has('cards') && cauldron && <section className="battle-panel" hidden={tab !== 'cards'} aria-label={tr("Mission cards")}>
+            {visitedPanels.has('cards') && cauldron && <section ref={cardsPanel} className="battle-panel" hidden={tab !== 'cards'} aria-label={tr("Mission cards")}>
               {officialPrimary && <OfficialPrimaryPanel session={session} playerId={sharedBattle ? viewerPlayerId ?? active.id : active.id} />}
               {duelPrimary && <DuelPrimaryPanel session={session} playerId={primaryViewerId} window={duelReviewWindow} editable={!sharedBattle || Boolean(viewerPlayerId)} />}
               {officialSecondary
@@ -516,7 +567,10 @@ function BattleDashboardView({ battleId }: { battleId?: string }) {
           </main>
 
           <footer className="battle-actions battle-actions--primary">
-            <button type="button" className="battle-damage-trigger" onClick={() => setDamageSelection('default')}>{tr("Damage")}</button>
+            {!sharedBattle && <button type="button" className="quick-undo" title={tr("Undo last action")} aria-label={tr("Undo")} disabled={!canUndo(session.state)} onClick={undo}>
+              <AppIcon name="undo" /><span>{tr("Undo")}</span>
+            </button>}
+            <button type="button" className="battle-damage-trigger" aria-label={tr("Damage")} title={tr("Damage")} onClick={() => setDamageSelection('default')}><AppIcon name="target" /><span>{tr("Damage")}</span></button>
             <button
               className="button--gold next-phase"
               disabled={!canControlTurn}

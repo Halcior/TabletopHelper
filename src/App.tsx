@@ -3,7 +3,7 @@ import { useLocale } from './features/i18n/locale'
 import { useAccount, startAccount } from './features/account/store'
 import { LocalImportNotice } from './features/account/LocalImportNotice'
 import { useVisualPreferences } from './features/factionVisuals/preferences'
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { AppIcon } from './components/AppIcon'
 import { AppBackground } from './components/AppBackground'
@@ -24,6 +24,33 @@ const BattleSetup = lazy(() => import('./pages/BattleSetup'))
 const Home = lazy(() => import('./pages/Home'))
 const SharedSessions = lazy(() => import('./pages/SharedSessions'))
 
+function ConnectionNotice() {
+  const [online, setOnline] = useState(() => navigator.onLine)
+  const [restored, setRestored] = useState(false)
+  const locale = useLocale(state => state.locale)
+
+  useEffect(() => {
+    let timer: number | undefined
+    function update() {
+      window.clearTimeout(timer)
+      setOnline(navigator.onLine)
+      setRestored(navigator.onLine)
+      if (navigator.onLine) timer = window.setTimeout(() => setRestored(false), 3500)
+    }
+    window.addEventListener('offline', update)
+    window.addEventListener('online', update)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('offline', update)
+      window.removeEventListener('online', update)
+    }
+  }, [])
+
+  return <span role="status" className="network-notice" data-online={online}>
+    {!online ? 'Offline' : restored ? (locale === 'pl' ? 'W sieci' : 'Online') : null}
+  </span>
+}
+
 export default function App() {
   const locale = useLocale(state => state.locale)
   useEffect(() => { document.documentElement.lang = locale }, [locale])
@@ -37,19 +64,22 @@ export default function App() {
       <AppBackground />
       {!inBattle && (
         <header className="app-header">
-          <Link className="brand" to="/" aria-label={tr("TabletopHelper home")}><span className="brand-mark"><AppIcon name="mark" /></span><span>Tabletop<strong>Helper</strong></span></Link>
+          <Link className="brand" to="/" aria-label={tr("TabletopHelper home")}><span className="brand-mark"><AppIcon name="mark" /></span><span>TabletopHelper</span></Link>
           <nav aria-label={tr("Main navigation")}>
             <NavLink to="/" end><AppIcon name="home" /><span>{tr("Home")}</span></NavLink>
-            <NavLink to="/shared"><AppIcon name="shared" /><span>{tr("Shared")}</span></NavLink>
+            <NavLink to="/shared"><AppIcon name="signal" /><span>{tr("Shared")}</span></NavLink>
             <NavLink to="/armies"><AppIcon name="army" /><span>{tr("Armies")}</span></NavLink>
             <NavLink to="/archive"><AppIcon name="report" /><span>{tr("Archive")}</span></NavLink>
             <NavLink to="/friends"><AppIcon name="shared" /><span>{tr("Friends")}</span></NavLink>
-            <NavLink to="/account" title={account?.email ?? tr('Optional account')}><AppIcon name="account" /><span>{account ? tr('Account') : tr('Sign in')}</span></NavLink>
           </nav>
+          <ConnectionNotice />
+          <NavLink className="account-link" to="/account" title={account?.email ?? tr('Optional account')}>
+            <AppIcon name="account" /><span>{account ? tr('Account') : tr('Sign in')}</span>
+          </NavLink>
         </header>
       )}
       {!inBattle && <LocalImportNotice />}
-      <Suspense fallback={<div className="page-shell"><div className="loading-state" role="status">Loading tabletop…</div></div>}>
+      <Suspense fallback={<div className="page-shell"><div className="loading-state" role="status">{locale === 'pl' ? 'Wczytywanie…' : 'Loading…'}</div></div>}>
         <Routes>
           <Route path="/campaigns" element={<Campaigns key={account?.id ?? 'guest'} />} /><Route path="/campaigns/:campaignId" element={<Campaigns key={account?.id ?? 'guest'} />} />
           <Route path="/archive" element={<BattleArchive key={account?.id ?? 'guest'} />} /><Route path="/archive/:archiveId" element={<BattleArchive key={account?.id ?? 'guest'} />} />
@@ -68,7 +98,7 @@ export default function App() {
           <Route path="/army-import" element={<ArmyImport key={account?.id ?? 'guest'} />} />
           <Route path="/battle/setup" element={<BattleSetup />} />
           <Route path="/battle/:battleId" element={<BattleDashboard />} />
-          <Route path="*" element={<div className="page-shell"><div className="empty-state"><h1>Signal lost</h1><Link className="button" to="/">Return home</Link></div></div>} />
+          <Route path="*" element={<div className="page-shell"><div className="empty-state"><h1>{locale === 'pl' ? 'Nie znaleziono strony' : 'Page not found'}</h1><Link className="button" to="/">{tr('Return home')}</Link></div></div>} />
         </Routes>
       </Suspense>
     </div>

@@ -19,3 +19,6 @@
 .rival-help p { margin-block: .3rem; font-size: .8rem; }
 .rival-rotation { margin: .5rem 1rem; padding: .55rem .75rem; border: 1px solid rgba(183, 156, 104, .3); background: #1b1b1b; overflow-wrap: anywhere; }
 .rival-rotation p { margin: .25rem 0 0; font-size: .82rem; line-height: 1.5; }
+
+.official-primary-panel .current-rival { margin: 0; padding-block: 0; gap: 2px; }
+.official-primary-panel .rival-help { margin-block: 0; }

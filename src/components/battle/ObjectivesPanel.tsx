@@ -1,6 +1,7 @@
 import { t as tr } from '../../features/i18n/locale'
 import type { BattleEventInput, BattleSession } from '../../domain/battle/types'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { AppIcon } from '../AppIcon'
 import { BattlefieldBoard } from './BattlefieldBoard'
 import { doublesForceForPlayer } from '../../domain/battle/doubles'
 import type { BattleUnitShortcutProps } from './unitShortcuts'
@@ -21,13 +22,25 @@ export function ObjectivesPanel(props: ObjectivesPanelProps) {
   const [focusObjectiveId, setFocusObjectiveId] = useState<string | null>(null)
   useEffect(() => { if (props.replayRequest) setMode(props.replayEventId ? 'tactical' : 'board') }, [props.replayRequest])
   return <div className="objectives-workspace">
-    <nav className="objectives-view-switch" aria-label={tr("Objective view")}><button aria-pressed={mode === 'board'} onClick={() => setMode('board')}>{tr("Board")}</button><button aria-pressed={mode === 'tactical'} onClick={() => setMode('tactical')}>{tr('Tactical Map')}</button><button aria-pressed={mode === 'list'} onClick={() => setMode('list')}>{tr("List")}</button></nav>
+    <nav className="objectives-view-switch" aria-label={tr("Objective view")}>
+      {([['board', 'objectives', 'Board'], ['tactical', 'movement', 'Tactical Map'], ['list', 'log', 'List']] as const).map(([id, icon, title]) =>
+        <button key={id} aria-pressed={mode === id} onClick={() => { setFocusObjectiveId(null); setMode(id) }}>
+          <AppIcon name={icon} />{tr(title)}
+        </button>
+      )}
+    </nav>
     <div hidden={mode === 'list'} className="objective-view"><BattlefieldBoard {...props} tactical={mode === 'tactical'} active={props.active !== false && mode !== 'list'} onOpenList={(id) => { setFocusObjectiveId(id); setMode('list') }} /></div>
     {mode === 'list' && <ObjectivesList {...props} focusObjectiveId={focusObjectiveId} />}
   </div>
 }
 
 function ObjectivesList({ session, dispatch, liveObjectiveIds = [], focusObjectiveId }: ObjectivesPanelProps) {
+  const selectedControl = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    if (!focusObjectiveId) return
+    selectedControl.current?.querySelector('summary')?.focus({ preventScroll: true })
+    selectedControl.current?.scrollIntoView({ block: 'center' })
+  }, [focusObjectiveId])
   const players = session.state.turnOrder.map((id) => session.state.players[id])
   const ocPlayers = session.setup.players.map((player) => session.state.players[player.id])
   const objectives = Object.values(session.state.objectives)
@@ -35,11 +48,21 @@ function ObjectivesList({ session, dispatch, liveObjectiveIds = [], focusObjecti
   return (
     <div className="objectives-panel">
       <div className="objective-page-heading"><div><span className="eyebrow">{tr("Battlefield")}</span><h2>{tr("Objective control")}</h2></div><p>{tr("Tap a player to change control. Use OC mode only when needed.")}</p></div>
+      <ul className="control-totals" aria-label={tr("Objective control")}>
+        {players.map((player, index) => <li key={player.id} className={`objective-controller--${index}`}>
+          <span>{doublesForceForPlayer(session.setup, player.id)?.name ?? player.name}</span>
+          <strong>{objectives.filter(objective => objective.controllerPlayerId === player.id).length}</strong>
+        </li>)}
+        <li className="objective-controller--none">
+          <span>{tr('Uncontrolled')}</span>
+          <strong>{objectives.filter(objective => !objective.controllerPlayerId).length}</strong>
+        </li>
+      </ul>
       <section className="objective-grid" aria-label={tr("Objectives")}>
       {objectives.map((objective) => {
         const controller = objective.controllerPlayerId
           ? doublesForceForPlayer(session.setup, objective.controllerPlayerId)?.name ?? session.state.players[objective.controllerPlayerId]?.name
-          : 'None'
+          : tr('None')
         return (
           <article className={`panel objective-card objective-controller--${objective.controllerPlayerId ? session.state.turnOrder.indexOf(objective.controllerPlayerId) : 'none'}${liveObjectiveIds.includes(objective.id) ? ' objective-control-live' : ''}`} key={objective.id}>
             <div className="objective-card__header">
@@ -68,7 +91,7 @@ function ObjectivesList({ session, dispatch, liveObjectiveIds = [], focusObjecti
                  >{doublesForceForPlayer(session.setup, player.id)?.name ?? player.name}</button>
               ))}
             </div>
-            <details className="oc-mode" open={focusObjectiveId === objective.id ? true : undefined}>
+            <details className="oc-mode" ref={focusObjectiveId === objective.id ? selectedControl : undefined} open={focusObjectiveId === objective.id ? true : undefined}>
               <summary>{tr("OC mode")}</summary>
               {ocPlayers.map((player) => {
                 const oc = objective.playerOC[player.id] ?? 0

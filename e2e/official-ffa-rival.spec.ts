@@ -25,8 +25,13 @@ async function endTacticalTurn(owner: Page, phones: Page[], name: string, last =
     const losses = owner.getByLabel('Own units destroyed by current Rival since your previous turn', { exact: true })
     if (await losses.isVisible()) await losses.fill('0')
   }
-  const discards = owner.getByLabel('Discard at the end of this turn', { exact: true })
-  const count = await discards.count()
+  // The inactive overview keeps its drafts mounted during end-turn review.
+  // Check every active card in the visible review, including the second card.
+  const review = owner.locator('.secondary-turn-review:visible')
+  const discards = review.getByRole('checkbox', { name: 'Discard at the end of this turn', exact: true })
+  const count = await review.locator('.official-secondary-panel [data-secondary-id]').count()
+  expect(count).toBeGreaterThan(0)
+  await expect(discards).toHaveCount(count)
   for (let index = 0; index < count; index += 1) await discards.nth(index).check()
   if (count > 0) await owner.getByRole('button', { name: /^Discard \d+ card\(s\) · gain 1 CP$/ }).click()
   for (const page of phones) {

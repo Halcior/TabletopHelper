@@ -5,6 +5,7 @@ import { doublesForceForPlayer, doublesScorekeeperId } from '../../domain/battle
 import type { BattleEventInput, BattleSession } from '../../domain/battle/types'
 import { CAULDRON_RULESET_ID } from '../../rulesets/cauldronFFA3'
 import type { LiveBattleFeedback } from './useLiveBattleFeedback'
+import './battleExperience.css'
 
 type ScoreboardProps = {
   session: BattleSession
@@ -24,14 +25,14 @@ export function Scoreboard({
   feedback,
 }: ScoreboardProps) {
   const cauldron = session.setup.rulesetId === CAULDRON_RULESET_ID
-  const leadingScore = Math.max(...Object.values(session.state.players).map(totalScore))
+  const leadingScore = Math.max(...session.state.turnOrder.map(id => totalScore(session.state.players[id])))
   const viewerSideId = viewerPlayerId ? doublesScorekeeperId(session.setup, viewerPlayerId) : null
   const orderedPlayerIds = sharedMode && viewerSideId && session.state.turnOrder.includes(viewerSideId)
     ? [viewerSideId, ...session.state.turnOrder.filter((playerId) => playerId !== viewerSideId)]
     : session.state.turnOrder
 
   return (
-    <section className="scoreboard" aria-label={tr("Player scores and command points")}>
+    <section className="scoreboard" data-sides={orderedPlayerIds.length} aria-label={tr("Player scores and command points")}>
       {orderedPlayerIds.map((playerId) => {
         const player = session.state.players[playerId]
         const playerIndex = Math.max(0, session.state.turnOrder.indexOf(playerId))
@@ -43,34 +44,47 @@ export function Scoreboard({
         const viewer = sharedMode && playerId === viewerSideId
         const canEditCp = !sharedMode || viewer
         const role = viewer ? active ? 'You · Active' : 'You' : active ? 'Active' : rival ? 'Rival' : 'Opponent'
+        const delta = feedback?.scoreDeltas[playerId]
         return (
-          <article className={`score-card score-card--player-${playerIndex}${active ? ' is-active' : ''}${rival ? ' is-rival' : ''}${viewer ? ' is-viewer' : ''}${leadingScore > 0 && totalScore(player) === leadingScore ? ' is-leading' : ''}`} key={playerId} aria-label={tr(`${name}${active ? ' · active turn' : ''}`, "{0}{1}")}>
+          <article
+            className={`score-card score-card--player-${playerIndex}${active ? ' is-active' : ''}${rival ? ' is-rival' : ''}${viewer ? ' is-viewer' : ''}${leadingScore > 0 && totalScore(player) === leadingScore ? ' is-leading' : ''}`}
+            key={playerId}
+            aria-label={tr(`${name}${active ? ' · active turn' : ''}`, "{0}{1}")}
+          >
             <div className="score-card__identity">
-              <div className="score-card__name"><i aria-hidden="true" /><PlayerFactionMarks session={session} playerId={playerId} />{name}</div>
-              {force ? <small>{members}</small> : player.faction && <small>{player.faction}</small>}
+              <PlayerFactionMarks session={session} playerId={playerId} />
+              <div className="score-card__name"><i aria-hidden="true" />{name}</div>
               <span className="score-card__role">{tr(role)}</span>
+              {(members || player.faction) && <small>{members || player.faction}</small>}
             </div>
-            <div className="score-card__numbers">
-              <div className="score-card__metric score-card__metric--vp"><strong key={feedback?.scoreDeltas[playerId] ? feedback.id : 'steady'} className={feedback?.scoreDeltas[playerId] ? 'live-score-pulse' : ''}>{totalScore(player)}</strong><span>{tr("VP")}</span>{Boolean(feedback?.scoreDeltas[playerId]) && <small className="live-score-delta" role="status">{feedback!.scoreDeltas[playerId] > 0 ? '+' : ''}{feedback!.scoreDeltas[playerId]}</small>}</div>
-              <div className="score-card__metric score-card__metric--cp" aria-label={tr(`Command points for ${name}: ${player.cp} CP`, "Command points for {0}: {1} CP")}><strong>{player.cp}</strong><span>{tr("CP")}</span></div>
-            </div>
-            {canEditCp && <div className={`compact-controls${cauldron ? ' compact-controls--cp' : ''}`}>
-              {!cauldron && <button
-                aria-label={tr(`Remove 1 VP from ${player.name}`, "Remove 1 VP from {0}")}
-                onClick={() => dispatch({ type: 'SCORE_ADJUSTED', payload: { playerId, category: 'adjustment', delta: -1 } })}
-              >{tr("−VP")}</button>}
-              {!cauldron && <button
-                aria-label={tr(`Add 1 VP to ${player.name}`, "Add 1 VP to {0}")}
-                onClick={() => dispatch({ type: 'SCORE_ADJUSTED', payload: { playerId, category: 'adjustment', delta: 1 } })}
-              >{tr("+VP")}</button>}
-              <button
-                aria-label={tr(`Spend 1 CP for ${name}`, "Spend 1 CP for {0}")}
+            <div className="score-card__numbers compact-controls compact-controls--cp">
+              <div className="score-card__metric score-card__metric--vp">
+                <strong key={delta ? feedback?.id : 'steady'} className={delta ? 'live-score-pulse' : ''}>{totalScore(player)}</strong>
+                <span>{tr('VP')}</span>
+                {Boolean(delta) && <small className="live-score-delta" role="status">{Number(delta) > 0 ? '+' : ''}{delta}</small>}
+              </div>
+              {canEditCp && <button
+                type="button" aria-label={tr(`Spend 1 CP for ${name}`, "Spend 1 CP for {0}")}
                 onClick={() => dispatch({ type: 'CP_SPENT', payload: { playerId, amount: 1 } })}
-              >{tr("−CP")}</button>
-              <button
-                aria-label={tr(`Gain 1 CP for ${name}`, "Gain 1 CP for {0}")}
+              >−</button>}
+              <div className="score-card__metric score-card__metric--cp" aria-label={tr(`Command points for ${name}: ${player.cp} CP`, "Command points for {0}: {1} CP")}>
+                <strong>{player.cp}</strong>
+                <span>{tr('CP')}</span>
+              </div>
+              {canEditCp && <button
+                type="button" aria-label={tr(`Gain 1 CP for ${name}`, "Gain 1 CP for {0}")}
                 onClick={() => dispatch({ type: 'CP_GAINED', payload: { playerId, amount: 1 } })}
-              >{tr("+CP")}</button>
+              >+</button>}
+            </div>
+            {!cauldron && canEditCp && <div className="compact-controls compact-controls--vp">
+              <button
+                type="button" aria-label={tr(`Remove 1 VP from ${player.name}`, "Remove 1 VP from {0}")}
+                onClick={() => dispatch({ type: 'SCORE_ADJUSTED', payload: { playerId, category: 'adjustment', delta: -1 } })}
+              >{tr("−VP")}</button>
+              <button
+                type="button" aria-label={tr(`Add 1 VP to ${player.name}`, "Add 1 VP to {0}")}
+                onClick={() => dispatch({ type: 'SCORE_ADJUSTED', payload: { playerId, category: 'adjustment', delta: 1 } })}
+              >{tr("+VP")}</button>
             </div>}
           </article>
         )

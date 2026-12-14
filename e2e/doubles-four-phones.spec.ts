@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { dismissSecondaryReveal, importTestArmy, phone, scoreCard, selectPanel, setupBattlefield, setupCommanders } from './helpers'
+import { startLocalBattleForSharing, dismissSecondaryReveal, importTestArmy, phone, scoreCard, selectPanel, setupBattlefield, setupCommanders } from './helpers'
 import { MockSupabase } from './mockSupabase'
 
 async function join(page: Page, code: string, playerId: string) {
@@ -27,8 +27,7 @@ test('four phones play one GW Doubles turn with exactly two shared CP and VP poo
     await alpha.page.getByLabel('Guidance level').selectOption('fast')
     await setupBattlefield(alpha.page)
     console.info('[Doubles 2v2] Starting four-seat lobby')
-    await alpha.page.getByRole('button', { name: 'Start locally' }).click()
-    await alpha.page.goto('/shared')
+    await startLocalBattleForSharing(alpha.page)
     await alpha.page.getByText('Legacy: share an existing local battle').click()
     await alpha.page.getByRole('button', { name: 'Share existing battle' }).click()
     await expect(alpha.page.locator('.shared-lobby-seat')).toHaveCount(4)

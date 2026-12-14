@@ -1,17 +1,21 @@
 import type { CauldronMode } from '../../rulesets/cauldronFFA3/types'
 
-/** Original tactical symbols. Decorative only; they contain no faction art. */
+/** One inward-pointing pennant per commander. Allies face the same direction. */
 export function FormatGlyph({ mode }: { mode: CauldronMode }) {
-  const points = mode === 'duel' ? [[30, 38], [90, 38]]
-    : mode === 'doubles2v2' ? [[24, 28], [43, 48], [78, 28], [97, 48]]
-      : [[60, 14], [28, 58], [92, 58]]
-  return <svg className={`format-glyph format-glyph--${mode}`} viewBox="0 0 120 76" fill="none" aria-hidden="true" focusable="false">
-    <path className="format-glyph__route" d={mode === 'ffa3' ? 'M60 14 28 58H92Z' : 'M18 38H102'} />
-    <circle className="format-glyph__orbit" cx="60" cy="38" r="28" />
-    {points.map(([x, y], index) => <g key={index} className={`format-glyph__force format-glyph__force--${index}`}>
-      <path d={`M${x} ${y - 10}l9 5v10l-9 5-9-5V${y - 5}Z`} />
-      <path d={`M${x - 4} ${y}h8M${x} ${y - 4}v8`} />
+  const formations = mode === 'duel'
+    ? [[18, 30, 0, 0], [78, 30, 180, 1]]
+    : mode === 'ffa3'
+      ? [[48, 12, 90, 0], [22, 43, -30, 1], [74, 43, 210, 2]]
+      : [[18, 16, 0, 0], [18, 44, 0, 0], [78, 16, 180, 1], [78, 44, 180, 1]]
+  return <svg className="formation" viewBox="0 0 96 60" fill="none" aria-hidden="true" focusable="false">
+    <g stroke="currentColor">
+      <path d="M48 4v52M4 30h88" opacity=".32" strokeDasharray="2 3" />
+      <circle cx="48" cy="30" r="21.5" opacity=".32" />
+      <path d="m48 24 6 6-6 6-6-6Z" />
+    </g>
+    {formations.map(([x, y, angle, side], i) => <g key={i} transform={`translate(${x} ${y}) rotate(${angle})`} style={{ color: `var(--player-${side})` }}>
+      <path d="M-9-11 11 0-9 11l4-11Z" fill="currentColor" />
+      <path d="m-13-8 3 8-3 8" stroke="currentColor" strokeWidth="2" />
     </g>)}
-    <path className="format-glyph__ticks" d="M4 8V4H16M104 4h12v4M4 68v4h12M104 72h12v-4" />
   </svg>
 }

@@ -152,6 +152,12 @@ export function TacticalUnits({ session, dispatch, canvas, geometry, rotated, ca
   const attackFrom = combat?.attacker?.position ? view.toDisplay(combat.attacker.position) : null
   const attackTo = combat?.target.position ? view.toDisplay(combat.target.position) : null
   const combatKeys = [combat?.attacker, combat?.target].filter(Boolean).map(unit => unitMapKey(unit!.playerId, unit!.unitId))
+  // Follow the canvas immediately on viewport changes, even before the next
+  // ResizeObserver pass recomputes collision offsets in layout pixels.
+  const markerStyle = (point: BoardPoint) => ({
+    left: `${100 * point.x / Math.max(80, canvasSize.width)}%`,
+    top: `${100 * point.y / Math.max(80, canvasSize.height)}%`,
+  })
   const overlay = canvas && (tracking?.enabled || replay && tracking) && <>
     <div className="tactical-unit-layer" aria-label={tr("Tactical unit markers")}>
       <svg className="tactical-position-guides" viewBox={`0 0 ${Math.max(80, canvasSize.width)} ${Math.max(80, canvasSize.height)}`} aria-hidden="true">
@@ -165,12 +171,12 @@ export function TacticalUnits({ session, dispatch, canvas, geometry, rotated, ca
       }} onKeyDown={event => { if (event.key === 'Escape') setPlacing(false) }} />}
       {clusters.map(group => {
         const point = layout.get(group.key)!
-        return <button key={group.key} className="unit-map-cluster" style={{ left: point.x, top: point.y }} aria-label={`${group.members.length} overlapping units`} aria-expanded={expandedCluster === group.key} onClick={() => { setExpandedCluster(current => current === group.key ? null : group.key); setPlacing(false) }}><span>{group.members.length}</span></button>
+        return <button key={group.key} className="unit-map-cluster" style={markerStyle(point)} aria-label={`${group.members.length} overlapping units`} aria-expanded={expandedCluster === group.key} onClick={() => { setExpandedCluster(current => current === group.key ? null : group.key); setPlacing(false) }}><span>{group.members.length}</span></button>
       })}
       {renderedTokens.map(token => {
         const position = layout.get(token.key)!
         return <button key={token.key} type="button" className={`unit-map-token${selectedKey === token.key ? ' is-selected' : ''}${combatKeys.includes(token.key) ? ' is-combat' : ''}${token.shocked ? ' is-shocked' : ''}`}
-          style={{ left: position.x, top: position.y, '--unit-color': token.color, touchAction: selectedKey === token.key && canMove(token) ? 'none' : 'pan-y' } as CSSProperties}
+          style={{ ...markerStyle(position), '--unit-color': token.color, touchAction: selectedKey === token.key && canMove(token) ? 'none' : 'pan-y' } as CSSProperties}
           aria-label={`${token.name} · ${token.owner} · ${token.models} models${token.shocked ? ' · Battle-shocked' : ''}`}
           aria-pressed={selectedKey === token.key} data-unit-key={token.key} data-player-id={token.playerId} data-unit-id={token.unitId}
           data-board-x={token.position!.x} data-board-y={token.position!.y}

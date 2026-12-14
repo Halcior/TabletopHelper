@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { cloudMediaId } from '../features/armyLibrary/identity'
 import { duplicateRoster } from '../features/armyLibrary/repository'
 import { useRosterScope } from '../features/armyLibrary/scope'
+import { AppIcon } from '../components/AppIcon'
 import { Link, useParams } from 'react-router-dom'
 import type { Army } from '../domain/army/types'
 import { ArmyBanner, UnitPortrait } from '../features/factionVisuals/components'
@@ -26,10 +27,13 @@ export default function Friends() {
   if (!user)
     return (
       <div className="page-shell narrow-page">
+        <section className="empty-state">
+        <AppIcon name="shared" />
         <h1>{tr("Friends")}</h1>
         <p>{tr("Sign in to add friends and share armies.")}</p>
         <Link className="button" to="/account">
           {tr(" Sign in ")}</Link>
+        </section>
       </div>
     )
   return (

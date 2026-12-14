@@ -393,7 +393,12 @@ function startSyncLoop(inspection: SharedRoomInspection, membership: SharedMembe
     checkpointOutbox(() => appendSharedOutbox(storage(), membership, unrecorded))
   }
 
-  const keepCachedBattle = localSession && cachedStarted && cachedStarted === inspection.room.startedAt
+  // The browser may have saved the start marker but still hold a provisional
+  // lobby snapshot in IndexedDB. A matching timestamp alone cannot prove
+  // the submitted rosters are present. Keep the existing outbox replay path.
+  const hasFinalArmies = !inspection.room.bringYourArmy ||
+    Object.keys(baseSnapshot.setup.armies).every(id => localSession?.setup.armies[id])
+  const keepCachedBattle = localSession && cachedStarted && cachedStarted === inspection.room.startedAt && hasFinalArmies
   const initialSession = keepCachedBattle
     ? replayCachedOutbox(localSession, [...pendingLocalEvents.values()])
     : rehydrateBattleSession(inspection.room.sessionSnapshot)

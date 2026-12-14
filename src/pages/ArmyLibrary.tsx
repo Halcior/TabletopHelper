@@ -3,6 +3,7 @@ import { useRemote } from '../features/social/hooks'
 import { social } from '../features/social/api'
 import { VisibilityControl, type VisibilityMap } from '../features/social/VisibilityControl'
 import { useMemo, useState } from 'react'
+import { AppIcon } from '../components/AppIcon'
 import { Link } from 'react-router-dom'
 import { ArmyBanner } from '../features/factionVisuals/components'
 import {
@@ -60,7 +61,7 @@ export default function ArmyLibrary() {
     <div className="page-shell roster-library-page">
       <section className="page-intro roster-heading">
         <div>
-          <span className="eyebrow">{tr("Army Library 2.0")}</span>
+          <span className="eyebrow">{tr("Army Library")} · {rows.length}</span>
           <h1>{tr("My Armies")}</h1>
           <p>
             {owner
@@ -70,7 +71,7 @@ export default function ArmyLibrary() {
         </div>
         <div className="roster-actions">
           <Link className="button button--gold" to="/army-import">
-            {tr(" Import army ")}</Link>
+            <AppIcon name="import" />{tr(" Import army ")}</Link>
           <button
             className="button"
             disabled={!rows.length}
@@ -113,7 +114,7 @@ export default function ArmyLibrary() {
         </p>
       )}
       {owner && sharing.error && <p role="alert" className="alert">{tr("Sharing unavailable: ")}{tr(sharing.error)}</p>}
-      <div className="roster-filters">
+      <div className="roster-filters" role="search">
         <label>
           {tr(" Search rosters ")}<input
             type="search"
@@ -142,18 +143,19 @@ export default function ArmyLibrary() {
         <p role="status">{tr("Loading rosters…")}</p>
       ) : !filtered.length ? (
         <section className="empty-state">
+          <AppIcon name="army" />
           <h2>{rows.length ? tr('No matching rosters') : tr('Build your library')}</h2>
-          <p>
-            {tr(" Import a New Recruit roster or a TabletopHelper backup to get started. ")}</p>
+          {rows.length ? <button type="button" onClick={() => { setQuery(''); setFaction('') }}>{tr('Reset filters')}</button> : <p>
+            {tr(" Import a New Recruit roster or a TabletopHelper backup to get started. ")}</p>}
           <Link className="button" to="/army-import">
-            {tr(" Import army ")}</Link>
+            <AppIcon name="import" />{tr(" Import army ")}</Link>
         </section>
       ) : (
         <div className="army-library roster-card-grid">
           {filtered.map((row) => (
             <article className="panel library-card" key={row.id}>
               <ArmyBanner army={row.army} />
-              <div>
+              <div className="roster-card-title">
                 <h2>{row.army.name}</h2>
                 <p>{row.army.faction}</p>
                 <p>
@@ -183,7 +185,7 @@ export default function ArmyLibrary() {
                 <p className="alert alert--warning">{row.conflictNote}</p>
               )}
               {row.error && <p className="alert alert--warning">{tr(row.error)}</p>}
-              <div className="roster-actions">
+              <div className="roster-actions roster-card-actions">
                 <Link className="button button--small" to={`/army/${encodeURIComponent(row.id)}/companion`}>Battle Companion</Link>
                 <Link
                   className="button button--small"

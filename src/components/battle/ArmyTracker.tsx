@@ -5,7 +5,6 @@ import { VisualPreferences } from '../../features/factionVisuals/VisualPreferenc
 import { useFactionTheme } from '../../features/factionVisuals/preferences'
 import { themeStyle, unitRole } from '../../features/factionVisuals/themes'
 import { CombatControls } from './CombatControls'
-import { AppIcon } from '../AppIcon'
 import { useEffect, useMemo, useState } from 'react'
 import type { Army, UnitDefinition, UnitState, WeaponProfile } from '../../domain/army/types'
 import { getActiveMissionActionForUnit } from '../../domain/battle/missionActions'
@@ -219,8 +218,8 @@ function QuickUnitControl({
   const wounds = state.woundsRemaining ?? maximumWounds ?? 0
   const multiModel = unit.startingModels > 1
   const vital = multiModel
-    ? `${state.modelsAlive}/${unit.startingModels} models`
-    : maximumWounds ? `${wounds}/${maximumWounds} W` : state.destroyed ? 'Destroyed' : 'Active'
+    ? `${state.modelsAlive}/${unit.startingModels} ${tr("models")}`
+    : maximumWounds ? `${wounds}/${maximumWounds} W` : tr(state.destroyed ? 'Destroyed' : 'Active')
 
   return <article className={`recent-unit${state.destroyed ? ' is-destroyed' : ''}`}>
     <button className="recent-unit__identity" type="button" onClick={onOpen}>
@@ -301,7 +300,7 @@ export function ArmyTracker({
     : quickUnitIds.flatMap((unitId) => selected.army.units.find((unit) => unit.id === unitId) ?? [])
 
   function openUnitCard(unitId: string) {
-    document.getElementById(`unit-card-${selected.player.id}-${unitId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    document.getElementById(`unit-card-${selected.player.id}-${unitId}`)?.scrollIntoView({ behavior: 'auto', block: 'start' })
   }
 
   return <div className="army-trackers">
@@ -316,12 +315,12 @@ export function ArmyTracker({
         : player.id === rivalPlayerId ? tr('Rival') : tr('Opponent')} · {army.faction}</small></button>)}
     </nav>
     <section key={selected.player.id} className="army-tracker-section">
-      <ArmyBanner army={selected.army} label={selected.player.name} />
-      <VisualPreferences army={selected.army} />
-      <Link className="army-appearance-link no-print" to={`/army/${encodeURIComponent(selected.army.id)}/appearance?battleId=${encodeURIComponent(session.setup.gameId)}`}>{tr("Appearance & photos")}</Link>
       <div className="army-heading">
-        <div><span className="eyebrow">{selected.player.name} {tr(" · Zone ")}{selected.player.deploymentZone ?? '—'}</span><h2>{selected.army.faction}</h2></div>
-        <strong>{selected.army.totalPoints} {tr(" pts")}</strong>
+        <ArmyBanner army={selected.army} label={`${selected.player.name}${tr(" · Zone ")}${selected.player.deploymentZone ?? '—'}`} />
+        <div className="army-heading__plain">
+          <div><span className="eyebrow">{selected.player.name} {tr(" · Zone ")}{selected.player.deploymentZone ?? '—'}</span><h2>{selected.army.faction}</h2></div>
+          <strong>{selected.army.totalPoints} {tr(" pts")}</strong>
+        </div>
       </div>
       {sharedMode && !canEditSelectedArmy && <div className="shared-army-readonly">
         <strong>{tr(canRecordSelectedArmyLosses ? 'Opponent army' : 'Opponent army · read only')}</strong>
@@ -356,6 +355,8 @@ export function ArmyTracker({
           onOpen={() => openUnitCard(unit.id)}
         />)}</div>
       </section>}
+      <VisualPreferences army={selected.army} />
+      <Link className="army-appearance-link no-print" to={`/army/${encodeURIComponent(selected.army.id)}/appearance?battleId=${encodeURIComponent(session.setup.gameId)}`}>{tr("Appearance & photos")}</Link>
       <div className="unit-grid">{visibleUnits.map((unit) => <UnitCard
         key={unit.id}
         unit={unit}

@@ -7,6 +7,9 @@ import { VisualPreferences } from '../features/factionVisuals/VisualPreferences'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AppIcon, type AppIconName } from '../components/AppIcon'
+import { FormatGlyph } from '../components/ui/FormatGlyph'
+import { doublesForceForPlayer } from '../domain/battle/doubles'
+import './launch.css'
 import { totalScore } from '../domain/battle/selectors'
 import type { BattleSession } from '../domain/battle/types'
 import {
@@ -21,20 +24,46 @@ import { setBattlePresetPinned, useBattlePresets } from '../features/battleLegac
 
 function statusLabel(status: StoredBattle['status']): string {
   if (status === 'completed') return 'Completed'
-  if (status === 'abandoned') return 'Abandoned'
+  if (status === 'abandoned') return 'Abandoned · no winner declared'
   return 'Active'
 }
 
-function HomeActionContent({ icon, label, title, detail }: { icon: AppIconName; label: string; title: string; detail: string }) {
-  return <>
-    <span className="home-action__icon"><AppIcon name={icon} /></span>
-    <span className="home-action__copy"><small>{tr(label)}</small><strong>{tr(title)}</strong><span>{tr(detail)}</span></span>
-    <AppIcon name="chevron" className="home-action__arrow" />
-  </>
+function HomeTool({ icon, label, to }: { icon: AppIconName; label: string; to: string }) {
+  return <Link className="home-action home-tool" to={to}>
+    <AppIcon name={icon} /><strong>{tr(label)}</strong><AppIcon name="chevron" />
+  </Link>
 }
 
+function sideName(session: BattleSession, playerId: string) {
+  return doublesForceForPlayer(session.setup, playerId)?.name ?? session.state.players[playerId].name
+}
+
+function ResumeBattle({ session }: { session: BattleSession }) {
+  const { activePlayerId, turnOrder, players, round, maxRounds, phase } = session.state
+  return <Link className="home-action launch-scene" to={`/battle/${session.setup.gameId}`}>
+    <span className="launch-meta">
+      <span className="eyebrow">{tr('Active battle')}</span>
+      <RulesSourceBadge source={rulesForSession(session).source} />
+    </span>
+    <strong className="launch-scene-title">{tr(phase.replaceAll('_', ' '))}</strong>
+    <span className="launch-progress">{tr('Round')} {round}/{maxRounds} · {tr(`${sideName(session, activePlayerId)} turn`, '{0} turn')}</span>
+    <span className="launch-score" role="group" aria-label={tr('Active battle score')}>
+      {turnOrder.map((id, index) => <span key={id} style={{ borderColor: `var(--player-${index})` }}>
+        {sideName(session, id)}<strong>{totalScore(players[id])} <small>VP</small></strong>
+      </span>)}
+    </span>
+    <span className="launch-cta">{tr('Resume battle')}<AppIcon name="next" /></span>
+  </Link>
+}
+
+const formats = [
+  ['duel', 'Duel 1v1', '2 players'],
+  ['doubles2v2', 'Doubles 2v2', '4 players'],
+  ['ffa3', 'FFA 3', '3 players'],
+] as const
+
 export default function Home() {
-  const { rows: armies } = useRosterLibrary()
+  const { rows: armies, loading: loadingArmies, error: rosterError } = useRosterLibrary()
   const owner = useRosterScope((s) => s.userId)
   const presetOwner = owner ?? 'guest'
   const { presets, error: presetError } = useBattlePresets(presetOwner)
@@ -86,53 +115,49 @@ export default function Home() {
   }
 
   return (
-    <div className="page-shell home-page home-page--focused">
-      <div className="legacy-actions"><Link className="button" to="/archive">{tr("Battle Archive & Statistics")}</Link><Link className="button" to="/campaigns">{tr("Narrative Campaigns")}</Link></div>
-      <section className="home-command-hub">
-        <div className="home-command-hub__heading">
-          <span className="eyebrow">{tr("TabletopHelper")}</span>
-          <h1>{tr("Command Hub")}</h1>
-          <p>{tr("Your battle, ready when you are.")}</p>
+    <main className="page-shell home-page">
+      <header className="launch-heading">
+        <h1>{tr('Command Hub')}</h1>
+      </header>
+      <div className="home-command-hub">
+        <div className="home-play">
+          {loading || loadingArmies
+            ? <div className="loading-state" role="status">{tr('Loading your command hub…')}</div>
+            : <>
+              {activeBattle && <ResumeBattle session={activeBattle} />}
+              {armies.length === 0
+                ? <Link className="home-action launch-scene" to="/army-import">
+                  <span className="eyebrow">{tr('Your first battle')}</span>
+                  <strong className="launch-scene-title">New Recruit</strong>
+                  <span className="launch-guide">{tr('Import a New Recruit roster or a TabletopHelper backup to get started.')}</span>
+                  <span className="launch-cta"><AppIcon name="import" />{tr('Import army')}<AppIcon name="next" /></span>
+                </Link>
+                : <section aria-labelledby="formats-heading" className={activeBattle ? 'home-formats' : 'home-formats launch-scene'}>
+                  <h2 id="formats-heading">{tr('New battle')}</h2>
+                  <div className="home-formats-list">
+                    {formats.map(([mode, label, size]) => <Link className="home-action" key={mode} to={`/battle/setup?mode=${mode}`}>
+                      <FormatGlyph mode={mode} />
+                      <strong>{tr(label)}</strong>
+                      <span>{tr(size)}</span>
+                    </Link>)}
+                  </div>
+                </section>}
+            </>}
         </div>
-
-        {loading ? <div className="loading-state" role="status">{tr("Loading your command hub…")}</div> : <div className="home-command-actions">
-          {activeBattle && <Link className="home-action home-action--primary" to={`/battle/${activeBattle.setup.gameId}`}>
-            <HomeActionContent icon="overview" label={tr("Continue")} title={tr("Resume battle")} detail={`Round ${activeBattle.state.round} · ${activeBattle.state.phase.replaceAll('_', ' ')}`} />
-          </Link>}
-
-          {armies.length > 0 ? <Link className={`home-action${activeBattle ? '' : ' home-action--primary'}`} to="/battle/setup">
-            <HomeActionContent icon="objectives" label={tr("Play")} title={tr("New battle")} detail="Duel 1v1 · Doubles 2v2 · Community FFA 3" />
-          </Link> : <Link className="home-action home-action--primary" to="/army-import">
-            <HomeActionContent icon="import" label={tr("First step")} title={tr("Import army")} detail="Add a New Recruit roster" />
-          </Link>}
-
-          <Link className="home-action" to="/shared">
-            <HomeActionContent icon="shared" label={tr("Multiplayer")} title={tr("Host or join")} detail="Use a shared room code" />
-          </Link>
-
-          <Link className="home-action" to="/terrain-layouts">
-            <HomeActionContent icon="objectives" label={tr("Table setup")} title={tr("Terrain layouts")} detail="45 official plans · 1v1 and 2v2 · print" />
-          </Link>
-
-          {armies.length > 0 && <Link className="home-action" to="/armies">
-            <HomeActionContent icon="army" label={tr("Roster")} title={tr("Army Library")} detail={`${armies.length} saved rosters`} />
-          </Link>}
-        </div>}
-
-        {hosted && <button className="home-test-link" type="button" onClick={() => void shareTestLink()}>{shareStatus === 'copied' ? tr('App link copied') : tr('Share app link')}</button>}
-      </section>
-
+        <div className="home-tools">
+          <HomeTool icon="signal" label="Host or join" to="/shared" />
+          <HomeTool icon="objectives" label="Terrain layouts" to="/terrain-layouts" />
+          <HomeTool icon="army" label="Army Library" to="/armies" />
+          <HomeTool icon="report" label="Battle Archive & Statistics" to="/archive" />
+          <HomeTool icon="book" label="Narrative Campaigns" to="/campaigns" />
+          <VisualPreferences />
+          {hosted && <button className="home-test-link" type="button" onClick={() => void shareTestLink()}>{shareStatus === 'copied' ? tr('App link copied') : tr('Share app link')}</button>}
+        </div>
+      </div>
+      {rosterError && <p className="alert alert--danger" role="alert">{tr(rosterError)}</p>}
       {error && <div className="alert alert--danger" role="alert">{tr("Could not load saved data: ")}{tr(error)}</div>}
       {presetError && <p role="alert">{tr('Could not load battle presets.')}</p>}
       {pinErrorOwner === presetOwner && <p role="alert">{tr('Could not unpin the battle preset.')}</p>}
-
-      {activeBattle && <section className="home-current-score" aria-label={tr("Active battle score")}>
-        <div className="home-current-score__heading"><span>{tr("Active battle")}</span><RulesSourceBadge source={rulesForSession(activeBattle).source} /><strong>{tr("Round ")}{activeBattle.state.round} · {activeBattle.state.phase.replaceAll('_', ' ')}</strong></div>
-        <div className="home-current-score__players">{activeBattle.state.turnOrder.map((id, index) => {
-          const player = activeBattle.state.players[id]
-          return <span className={`home-current-score__player home-current-score__player--${index}`} key={id}>{player.name}<strong>{totalScore(player)} {tr(" VP")}</strong></span>
-        })}</div>
-      </section>}
 
       {pinnedPresets.length > 0 && <section className="section-block" aria-labelledby="pinned-presets-heading">
         <div className="section-heading"><h2 id="pinned-presets-heading">{tr('Pinned battle presets')}</h2><Link to="/archive">{tr('Battle Archive')}</Link></div>
@@ -148,17 +173,17 @@ export default function Home() {
       </section>}
 
       {recentBattles.length > 0 && <section className="section-block recent-battles">
-        <div className="section-heading"><div><span className="eyebrow">{tr("History")}</span><h2>{tr("Recent battles")}</h2></div></div>
+        <div className="section-heading"><div><h2>{tr("Recent battles")}</h2></div></div>
         <div className="recent-battle-list">
           {recentBattles.map((entry) => <article className={`panel recent-battle-card recent-battle-card--${entry.status}`} key={entry.id}>
             <div className="recent-battle-card__heading">
-              <div><span className="eyebrow">{statusLabel(entry.status)}</span><h3>{tr("Battle Round ")}{entry.session.state.round}</h3></div>
+              <div><span className="eyebrow">{tr(statusLabel(entry.status))}</span><h3>{tr("Battle Round ")}{entry.session.state.round}</h3></div>
               <div className="recent-battle-card__format"><RulesSourceBadge source={rulesForSession(entry.session).source} /><span>{entry.session.setup.rulesetId === CAULDRON_RULESET_ID ? tr(rulesForSession(entry.session).title) : entry.session.setup.rulesetId}</span></div>
             </div>
             <div className="recent-battle-card__scores">
               {entry.session.state.turnOrder.map((id) => {
                 const player = entry.session.state.players[id]
-                return <span key={id}>{player.name}<strong>{totalScore(player)} {tr(" VP")}</strong></span>
+                return <span key={id}>{sideName(entry.session, id)}<strong>{totalScore(player)} {tr(" VP")}</strong></span>
               })}
             </div>
             <Link className="button button--small" to={`/battle/${entry.id}`}>{tr("View")}</Link>
@@ -166,21 +191,20 @@ export default function Home() {
         </div>
       </section>}
 
-      <VisualPreferences />
       <section id="army-library" className="section-block home-armies-section">
-        <div className="section-heading"><div><span className="eyebrow">{tr("Army Library")}</span><h2>{tr("Saved rosters")}</h2><Link to="/armies">{tr("Manage My Armies →")}</Link></div><Link className="button" to="/army-import">{tr("Import army")}</Link></div>
-        {loading ? <div className="loading-state" role="status">{tr("Loading saved rosters…")}</div> : armies.length === 0 ? (
+        <div className="section-heading"><div><h2>{tr("Saved rosters")}</h2></div>{armies.length > 0 && <Link className="button" to="/army-import">{tr("Import army")}</Link>}</div>
+        {loadingArmies ? <div className="loading-state" role="status">{tr("Loading saved rosters…")}</div> : armies.length === 0 ? (
           <div className="empty-state"><h3>{tr("Your rosters start here")}</h3><p>{tr("Import a New Recruit JSON file. Your armies stay available on this device for your next battle.")}</p></div>
         ) : (
           <div className="army-library">
             {armies.map(({ army }) => (
               <article className="panel library-card" key={army.id}>
                 <ArmyBanner army={army} />
-                <Link className="button button--small" to={`/army/${encodeURIComponent(army.id)}/appearance`}>{tr("Appearance & photos")}</Link>
-                <Link className="button button--small" to={`/army/${encodeURIComponent(army.id)}`}>{tr("Open / Edit")}</Link>
                 <div><h3>{army.faction}</h3><p>{army.name}</p></div>
                 <div className="library-card__facts"><strong>{army.totalPoints}</strong><span>{tr("PTS")}</span><strong>{army.units.length}</strong><span>{tr("UNITS")}</span></div>
                 <div className="roster-actions">
+                  <Link className="button button--small" to={`/army/${encodeURIComponent(army.id)}/appearance`}>{tr("Appearance & photos")}</Link>
+                  <Link className="button button--small" to={`/army/${encodeURIComponent(army.id)}`}>{tr("Open / Edit")}</Link>
                   <Link className="button button--small" to={`/battle/setup?armyId=${encodeURIComponent(army.id)}`}>{tr("Use")}</Link>
                   <DeleteRosterButton key={`${owner}:${army.id}`} army={army} owner={owner} />
                 </div>
@@ -189,6 +213,6 @@ export default function Home() {
           </div>
         )}
       </section>
-    </div>
+    </main>
   )
 }

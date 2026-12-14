@@ -1,6 +1,6 @@
 import { setupBattlefield, chooseCauldronPreset } from './helpers'
 import { expect, test, type Page } from '@playwright/test'
-import { dismissSecondaryReveal, importTestArmy, phone, scoreCard, selectPanel } from './helpers'
+import { startLocalBattleForSharing, dismissSecondaryReveal, importTestArmy, phone, scoreCard, selectPanel } from './helpers'
 import { MockSupabase } from './mockSupabase'
 import fs from 'node:fs/promises'
 
@@ -33,8 +33,7 @@ test('three phones start, synchronize and recover one idempotent offline action'
     await setupBattlefield(alpha.page)
     await alpha.page.getByLabel('Guidance level').selectOption('fast')
     await setupBattlefield(alpha.page)
-    await alpha.page.getByRole('button', { name: 'Start locally' }).click()
-    await alpha.page.goto('/shared')
+    await startLocalBattleForSharing(alpha.page)
     await alpha.page.getByText('Legacy: share an existing local battle').click()
     await alpha.page.getByRole('button', { name: 'Share existing battle' }).click()
     await expect(alpha.page.getByText('Waiting room')).toBeVisible()

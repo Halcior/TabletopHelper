@@ -1,4 +1,6 @@
 export type AppIconName =
+  | 'undo'
+  | 'book'
   | 'account'
   | 'army'
   | 'cards'
@@ -49,12 +51,11 @@ export function AppIcon({ name, className = '' }: AppIconProps) {
     case 'report':
       return <svg {...commonProps}><path d="M4 20V4h16v16ZM8 15v2M12 10v7M16 7v10" /></svg>
     case 'mark':
-      return <svg {...commonProps} viewBox="0 0 32 32">
-        <path d="M16 2.5 27.7 9v14L16 29.5 4.3 23V9Z" />
-        <circle cx="16" cy="16" r="6.5" />
-        <path d="M16 6.5v5M16 20.5v5M6.5 16h5M20.5 16h5" />
-        <circle cx="16" cy="16" r="1.8" fill="currentColor" stroke="none" />
-      </svg>
+      return <svg {...commonProps}><path d="M2 4l10 5 10-5-3 6-7 4-7-4zM5 14l7 4 7-4M12 2l2 3-2 1-2-1zM12 18v4" /></svg>
+    case 'undo':
+      return <svg {...commonProps}><path d="M9 4 3 10l6 6M4 10h10a6 6 0 0 1 6 6v3" /></svg>
+    case 'book':
+      return <svg {...commonProps}><path d="M12 6q-4-3-10-2v14q6-1 10 2 4-3 10-2V4q-6-1-10 2v14M6 9h2m8 0h2" /></svg>
     case 'home':
       return <svg {...commonProps}><path d="m3 10 9-7 9 7" /><path d="M5.5 9v11h13V9M9.5 20v-6h5v6" /></svg>
     case 'account':

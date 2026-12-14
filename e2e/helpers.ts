@@ -103,9 +103,15 @@ export async function resolvePriorityTargetIfNeeded(page: Page): Promise<void> {
 
 // Current setup starts local matches directly; sharing one uses the explicit
 // legacy entry point. Keep old deterministic-roster scenarios on that flow.
-export async function shareExistingBattle(page: Page): Promise<void> {
+export async function startLocalBattleForSharing(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Start locally', exact: true }).click()
+  // Opening /shared earlier can interrupt the async IndexedDB save on setup.
+  await expect(page).toHaveURL(/\/battle\/(?!setup)[^/?#]+$/)
   await page.goto('/shared')
+}
+
+export async function shareExistingBattle(page: Page): Promise<void> {
+  await startLocalBattleForSharing(page)
   await page.getByText('Legacy: share an existing local battle', { exact: true }).click()
   await page.getByRole('button', { name: 'Share existing battle', exact: true }).click()
   await expect(page.locator('.shared-room-focus__code strong')).toBeVisible()

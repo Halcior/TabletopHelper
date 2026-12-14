@@ -1,4 +1,4 @@
-/* Chronicle and report surfaces extend the existing tactical presentation. */
+/* Shared combat attribution inputs and read-only battle analysis. */
 .combat-source { margin: 12px 0 16px; display: grid; gap: 12px; }
 .combat-source h3, .combat-source p { margin: 4px 0; }
 .combat-source p, .combat-source small { color: var(--muted); font-size: .85rem; }
@@ -11,22 +11,38 @@
 .unit-performance-inline { border-top: 1px solid var(--line); margin-top: 12px; }
 .unit-performance-inline p { font-size: .85rem; }
 .unit-performance-inline small { display: block; color: var(--muted); }
-.battle-report { display: grid; gap: 18px; min-width: 0; }
+.battle-report { display: grid; gap: 16px; width: 100%; min-width: 0; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.battle-report > * { min-width: 0; }
+.battle-report .panel { padding: clamp(12px, 2vw, 20px); }
+.battle-report :is(section[tabindex], .performance-card) { scroll-margin-block: 96px; }
+.report-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 6px; }
+.report-links button { min-height: 44px; padding: 8px; font-size: .875rem; }
+.report-banners { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.report-highlights ol { margin: 0; padding: 0; list-style: none; }
+.report-highlights li { display: grid; gap: 6px; padding: 12px 0; border-top: 1px solid var(--border); }
+.report-highlights li small { color: var(--gold); font-variant-numeric: tabular-nums; }
+.report-highlights li p { margin: 0; }
+.report-top-units > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); gap: 12px; }
+.report-top-units a { padding: 14px; display: grid; gap: 6px; border-left: 2px solid var(--gold); background: var(--surface-sunken); text-decoration: none; }
+.report-top-units a span:not(.unit-portrait), .report-top-units a small { color: var(--text-secondary); font-size: .875rem; }
+.report-top-units a:hover { background: var(--surface-elevated); }
+
 .report-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .report-heading h2 { font-family: var(--font-display); font-size: 2rem; margin: 4px 0 8px; }
-.report-heading p, .report-heading small { color: var(--muted); line-height: 1.5; }
+.report-heading p, .report-heading small { color: var(--muted); line-height: 1.5; margin: 6px 0; display: block; }
 .report-export, .report-style, .chronicle-filters { display: flex; flex-wrap: wrap; gap: 8px; }
-.report-export button, .report-style button, .chronicle-filters button, .terminal-report-toggle, .chronicle-load { min-height: 44px; }
+.report-export button, .report-style button, .chronicle-filters button, .chronicle-load { min-height: 44px; }
 .report-style [aria-pressed="true"], .chronicle-filters [aria-pressed="true"] { border-color: var(--gold); color: var(--gold-bright); background: color-mix(in srgb, var(--gold) 12%, var(--panel)); }
-.report-ranking { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.report-ranking { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; }
 .report-player--0 { --report-color: var(--player-0); }
 .report-player--1 { --report-color: var(--player-1); }
 .report-player--2 { --report-color: var(--player-2); }
-.report-player { border-top: 2px solid var(--report-color); }
+.report-player { border-top: 3px solid var(--report-color); min-width: 0; background: color-mix(in srgb, var(--report-color) 5%, var(--surface)); }
+.report-player .eyebrow { color: var(--report-color); }
 .report-player h3 { margin: 8px 0 0; }
 .report-player p { margin: 4px 0 16px; font-size: .85rem; color: var(--muted); }
-.report-player > strong { font-family: var(--font-mono); font-size: 2rem; color: var(--report-color); }
-.report-player > strong small { font-size: .8rem; color: var(--muted); }
+.report-player > strong { font: 700 2.5rem/1 var(--font-display); color: var(--report-color); }
+.report-player > strong small { font: 600 .875rem/1 var(--font-body); color: var(--muted); }
 .report-missions summary, .report-timeline summary { min-height: 44px; cursor: pointer; }
 .report-table-wrap { overflow-x: auto; max-width: 100%; }
 .report-table-wrap table { width: 100%; min-width: 540px; border-collapse: collapse; font-size: .85rem; }
@@ -39,7 +55,7 @@
 .performance-card__heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .performance-card__heading h4 { margin: 4px 0 8px; font-size: 1.1rem; overflow-wrap: anywhere; }
 .performance-card__heading small { color: var(--muted); }
-.performance-survived, .performance-destroyed { font-size: .75rem; white-space: nowrap; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; }
+.performance-survived, .performance-destroyed { font-size: .85rem; max-width: 50%; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; }
 .performance-survived { color: var(--success-bright); }
 .performance-destroyed { color: var(--danger-bright); }
 .performance-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 20px 0 12px; }
@@ -58,32 +74,37 @@
 .report-awards > article { padding: 16px 0; border-top: 1px solid var(--line); }
 .report-awards > article > strong { font-family: var(--font-display); color: var(--gold-bright); font-size: 1.2rem; }
 .report-awards small { color: var(--muted); line-height: 1.5; }
-.report-narrative p, .report-method p { line-height: 1.75; }
+.report-narrative p, .report-method p { line-height: 1.75; max-width: 78ch; }
 .report-timeline ul { margin-top: 0; padding-left: 20px; }
 .report-timeline li { line-height: 1.5; padding: 5px 0; font-size: .9rem; }
 .report-timeline li small { display: block; color: var(--muted); }
 .report-method p { font-size: .85rem; color: var(--muted); }
-.terminal-report-toggle { width: 100%; margin: 14px 0; }
-.chronicle-panel { min-width: 0; }
+.chronicle-panel { min-width: 0; overflow-wrap: anywhere; padding: clamp(12px, 2vw, 22px); }
+.chronicle-panel .section-heading { align-items: center; display: flex; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.chronicle-panel h2 { margin: 0 0 4px; }
+.chronicle-clear { min-height: 44px; font-size: .875rem; background: transparent; }
+.chronicle-empty { display: grid; justify-items: center; text-align: center; padding: 24px 8px; gap: 8px; }
+.chronicle-empty .app-icon { width: 36px; height: 36px; color: var(--text-secondary); }
+.chronicle-entry__title { display: block; margin-block: 8px 4px; font-size: 1rem; }
+.chronicle-entry--important .chronicle-entry__title { color: var(--gold-bright); }
+.chronicle-entry--elimination .chronicle-entry__title { color: var(--status-danger); }
+.chronicle-entry--recovery .chronicle-entry__title { color: var(--status-success); }
+.chronicle-entry--quiet p { color: var(--text-secondary); }
 .chronicle-filters { margin-bottom: 16px; }
 .chronicle-timeline { list-style: none; margin: 0; padding: 0; }
-.chronicle-round { font-size: .9rem; color: var(--gold-bright); border-bottom: 1px solid var(--line); padding: 14px 0; margin: 0; }
+.chronicle-round { font-size: 1.35rem; color: var(--gold-bright); border-bottom: 1px solid var(--line); padding: 14px 0; margin: 0; }
 .chronicle-entry__body { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; padding: 16px 0; position: relative; }
 .chronicle-entry__body::before { content: ''; position: absolute; top: 40px; bottom: 0; left: 15px; width: 1px; background: var(--line); }
 .chronicle-entry__icon { width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 50%; display: grid; place-items: center; background: var(--surface-inset); color: var(--muted); }
 .chronicle-entry--kills .chronicle-entry__icon { color: var(--danger-bright); border-color: var(--danger); }
 .chronicle-entry--vp .chronicle-entry__icon { color: var(--gold-bright); border-color: var(--line-gold); }
 .chronicle-entry--objectives .chronicle-entry__icon { color: var(--success-bright); }
-.chronicle-entry__meta { display: flex; justify-content: space-between; gap: 8px; font-size: .75rem; color: var(--muted); letter-spacing: .04em; }
+.chronicle-entry__meta { display: flex; justify-content: space-between; gap: 8px; font-size: .85rem; color: var(--muted); letter-spacing: .04em; }
 .chronicle-entry p { margin: 8px 0; font-size: .9rem; line-height: 1.6; overflow-wrap: anywhere; }
 .chronicle-entry__note { border-left: 2px solid var(--line-gold); padding-left: 10px; color: var(--muted); }
 .chronicle-entry summary { color: var(--muted); font-size: .8rem; cursor: pointer; min-height: 44px; display: flex; align-items: center; }
-.chronicle-entry details code, .chronicle-entry details small { display: block; color: var(--muted); font-size: .75rem; overflow-wrap: anywhere; margin: 4px 0; }
+.chronicle-entry details code, .chronicle-entry details small { display: block; color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; margin: 4px 0; }
 .chronicle-load { width: 100%; }
-.score-card.is-leading::after { content: ''; position: absolute; bottom: 8px; right: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--gold-bright); box-shadow: 0 0 6px rgb(226 200 117 / 35%); }
-.score-card__metric--vp { position: relative; }
-.live-score-pulse { animation: chronicle-score 300ms ease-out; }
-.live-score-delta { position: absolute; top: -7px; right: -12px; color: var(--success-bright); font-family: var(--font-mono); font-size: .8rem; animation: chronicle-enter 200ms ease-out; }
 .battle-status { transition: border-color 220ms ease, background-color 220ms ease; }
 .battle-transition-live .battle-turn h1 { animation: chronicle-enter 220ms ease-out; }
 .battle-round-progress { height: 3px; background: var(--line); overflow: hidden; }
@@ -98,25 +119,35 @@
 .objective-card .objective-card__header > strong { color: var(--objective-color); transition: color 220ms ease; }
 .objective-control-live { animation: chronicle-objective 300ms ease-out; }
 @keyframes chronicle-enter { from { opacity: .3; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes chronicle-score { 0% { opacity: .45; transform: scale(.92); } 55% { transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
 @keyframes chronicle-objective { from { box-shadow: inset 0 0 0 1px var(--objective-color); } to { box-shadow: inset 0 0 0 1px transparent; } }
 @media (max-width: 600px) {
   .report-heading { flex-direction: column; }
   .report-export { width: 100%; }
-  .report-export button { flex: 1 1 100px; font-size: .8rem; }
-  .report-ranking { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
-  .report-player { padding: 14px 10px; }
-  .report-player h3 { font-size: .95rem; overflow-wrap: anywhere; }
-  .report-player p { font-size: .75rem; }
-  .combat-source__selectors { grid-template-columns: 1fr; }
+  .report-export button { flex: 1 1 auto; font-size: .8125rem; padding-inline: 8px; }
+  .report-ranking { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .battle-report .report-player {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    border-left: 3px solid var(--report-color);
+    border-top: 0;
+    padding: 10px 12px;
+  }
+  .report-player :is(h3, p, .eyebrow) { grid-column: 1; margin: 0; }
+  .report-player h3 { font-size: 1.125rem; }
+  .report-player > strong { grid-column: 2; grid-row: 1/4; font-size: 2.15rem; }
+  .report-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .combat-source.panel { gap: 6px; margin-block: 8px; padding: 8px 12px; }
+  .combat-source__selectors { grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr)); gap: 8px; }
+  .combat-source__selectors label { grid-template-rows: 1fr auto; }
   .chronicle-filters { gap: 6px; }
   .chronicle-filters button { flex: 1 1 auto; font-size: .8rem; padding: 8px 10px; }
   .report-filters { gap: 8px; }
   .report-filters label { font-size: .8rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .live-score-pulse, .live-score-delta, .battle-transition-live .battle-turn h1, .objective-control-live { animation: none !important; }
-  .battle-round-progress > span, .battle-status, .objective-card .objective-card__header > strong { transition: none !important; }
+  .battle-transition-live .battle-turn h1, .objective-control-live { animation: none; }
+  .battle-round-progress > span, .battle-status, .objective-card .objective-card__header > strong { transition: none; }
 }
 @media print {
   @page { margin: 14mm; }
@@ -138,26 +169,21 @@
   .report-timeline details { display: block; }
 }
 
-/* Bound grid tracks: a horizontally scrollable data table must not grow the page. */
-.battle-report { width: 100%; grid-template-columns: minmax(0, 1fr); }
-.battle-report > * { min-width: 0; }
-.battle-report .panel { padding: 16px; }
 .battle-menu__popover { max-height: calc(100dvh - 28px); overflow-y: auto; }
 .battle-menu__popover button { min-height: 44px; }
-@media (max-width: 600px) { .battle-report .report-player { padding: 14px 10px; } }
-@media print { .battle-report { display: block; } }
 
 /* Combat Logging 2.0 — read-only attribution display; no effect on active controls. */
 .chronicle-entry__impact{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 12px;min-width:0}
-.chronicle-entry__impact span{font-size:.73rem;line-height:1.35;border:1px solid var(--line);border-radius:4px;padding:4px 7px;background:var(--surface-inset);color:var(--muted);overflow-wrap:anywhere}
+.chronicle-entry__impact span{font-size:.85rem;line-height:1.35;border:1px solid var(--line);border-radius:4px;padding:4px 7px;background:var(--surface-inset);color:var(--muted);overflow-wrap:anywhere}
 .chronicle-entry__impact span:first-child{border-color:var(--danger);color:var(--danger-bright)}
+.chronicle-entry--recovery .chronicle-entry__impact span:first-child { border-color: var(--status-success); color: var(--status-success); }
 .report-engagements>.section-heading{align-items:center}
-.report-engagements>.section-heading>small{font-size:.78rem;color:var(--muted)}
+.report-engagements>.section-heading>small{font-size:.85rem;color:var(--muted)}
 .report-engagements .report-table-wrap{max-width:100%;overflow-x:auto}
 .report-engagements table{width:100%;min-width:600px}
 .report-engagements th,.report-engagements td{vertical-align:top}
 .report-engagements td strong,.report-engagements td small{display:block;overflow-wrap:anywhere}
-.report-engagements td small{color:var(--muted);font-size:.72rem;margin-top:4px}
+.report-engagements td small{color:var(--muted);font-size:.85rem;margin-top:4px}
 .report-engagements td:nth-child(n+3){font-family:var(--font-mono);white-space:nowrap}
 @media(max-width:600px){.report-engagements>.section-heading{align-items:flex-start;flex-direction:column;gap:8px}}
 @media print{.report-engagements table{min-width:0;font-size:8pt}.report-engagements tr{break-inside:avoid}.chronicle-entry__impact{display:none}}

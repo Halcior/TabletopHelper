@@ -3,6 +3,8 @@
 }
 .social-section {
   margin: 2rem 0;
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
 }
 .social-card {
   display: grid;
@@ -23,12 +25,12 @@
   flex: 0 0 48px;
   width: 48px;
   height: 48px;
-  border: 1px solid #bba46c88;
-  border-radius: 50%;
+  border: 1px solid var(--line-gold);
+  border-radius: var(--radius-sm);
   display: grid;
   place-items: center;
-  color: #e2c890;
-  background: #1e2631;
+  color: var(--gold);
+  background: var(--surface-elevated);
   font-weight: 700;
 }
 .friend-code {
@@ -52,13 +54,4 @@
 .lobby-roster-picker select {
   width: 100%;
   min-width: 0;
-}
-@media (max-width: 460px) {
-  .app-header nav a {
-    padding: 0.5rem 0.35rem;
-    font-size: 0.7rem;
-  }
-  .app-header nav {
-    gap: 0.1rem;
-  }
 }
