@@ -1,3 +1,4 @@
+import { usesFfaV2 } from './ffaV2'
 import type { BattleSession, ObjectiveState } from '../../domain/battle/types'
 import { CAULDRON_PRIMARY_CAP, CAULDRON_PRIMARY_ROUND_CAP } from './constants'
 import { getCauldronEventData } from './events'
@@ -63,8 +64,21 @@ export const BALANCED_OFFICIAL_PRIMARY_MISSIONS: typeof OFFICIAL_PRIMARY_MISSION
   ] },
 }
 
+export const V2_MISSIONS: typeof OFFICIAL_PRIMARY_MISSIONS = {
+  'battlefield-dominance': { ...OFFICIAL_PRIMARY_MISSIONS['battlefield-dominance'], description: 'Control objectives and defend your HOME.',
+    rules: ['R1–2 turn end: 2 VP for more objectives than each enemy separately.', 'R2–5 Command: 3 VP per objective, +1 per objective outside your HOME if you hold your HOME.'] },
+  meatgrinder: { ...OFFICIAL_PRIMARY_MISSIONS.meatgrinder, description: 'Fight both armies and take ground.',
+    rules: ['Turn end: 3 VP for destroying at least one enemy unit this turn.', 'R2–5: 5 VP at Command for holding any objective outside your HOME. At turn end add 4 VP if your kills exceed losses to both enemies since your previous turn and 3 VP for holding any enemy HOME.'] },
+  'gather-intel': { ...BALANCED_OFFICIAL_PRIMARY_MISSIONS['gather-intel'],
+    rules: [...BALANCED_OFFICIAL_PRIMARY_MISSIONS['gather-intel'].rules.slice(0, 2), 'Battle end: 5 VP for three markers, +5 VP once for a marker at either enemy HOME.'] },
+  sabotage: { ...OFFICIAL_PRIMARY_MISSIONS.sabotage, description: 'Sabotage objectives in either enemy territory.',
+    rules: ['4 VP per action on a distinct controlled objective outside your HOME. Add 2 VP once per turn if any action was in enemy territory.', 'R2–5 Command: 4 VP for holding any objective outside your HOME.'] },
+  outmanoeuvre: { ...OFFICIAL_PRIMARY_MISSIONS.outmanoeuvre, description: 'Expand and seize either enemy HOME.',
+    rules: ['Turn end: +5 VP once for holding any enemy HOME.', 'Per objective outside your HOME: 3 VP at R1 turn end, 5 VP at R2–3 Command, 6 VP at R4–5 turn end.'] },
+}
+
 export function getOfficialPrimaryMission(session: BattleSession, playerId: string) {
-  const missions = usesBalancedFfaPrimary(session) ? BALANCED_OFFICIAL_PRIMARY_MISSIONS : OFFICIAL_PRIMARY_MISSIONS
+  const missions = usesFfaV2(session) ? V2_MISSIONS : usesBalancedFfaPrimary(session) ? BALANCED_OFFICIAL_PRIMARY_MISSIONS : OFFICIAL_PRIMARY_MISSIONS
   return missions[getOfficialPrimaryId(session, playerId)]
 }
 
@@ -151,7 +165,8 @@ export function evaluateOfficialPrimary(
   const rival = getOfficialPrimaryRival(session, playerId, round)
   // Keep older unscoped confirmations readable; new inputs bind physical checks to
   // this round's Rival so a stale confirmation cannot award points after rotation.
-  const wrongRival = confirmation.rivalPlayerId !== undefined && confirmation.rivalPlayerId !== rival.playerId
+  const v2 = usesFfaV2(session)
+  const wrongRival = !v2 && confirmation.rivalPlayerId !== undefined && confirmation.rivalPlayerId !== rival.playerId
   if (wrongRival && strict) throw new Error(`Confirm Primary against the current Rival, ${rival.name}, for round ${round}.`)
   const rivalConfirmation = wrongRival ? {} : confirmation
   const ownZone = getCauldronConfig(session).playerConfigs[playerId]?.deploymentZone
@@ -172,11 +187,15 @@ export function evaluateOfficialPrimary(
   const rivalHome = own.some((objective) => objective.type === 'home' && objective.id === rival.homeObjectiveId)
   const leadsRival = own.length > current.filter((objective) => objective.controllerPlayerId === rival.playerId).length
   const add = (label: string, vp: number, completed = vp > 0) => conditions.push({ label, vp: completed ? vp : 0, completed })
+  const enemyHomes = current.filter(o => o.type === 'home' && !ownHome(o, ownZone))
+  const holdsEnemyHome = enemyHomes.some(o => o.controllerPlayerId === playerId)
   const actions = checkedActions(session, playerId, missionId, round, rivalConfirmation.actions ?? [], strict)
   let operationMarkerObjectiveIds: string[] = []
 
   if (missionId === 'battlefield-dominance') {
-    if (round <= 2) add(`More objectives than current Rival (${rival.name}) · end of turn`, 2, leadsRival)
+    if (v2 && round <= 2) add('More objectives than each enemy', 2, session.setup.players.every(p =>
+      p.id === playerId || own.length > current.filter(o => o.controllerPlayerId === p.id).length))
+    else if (round <= 2) add(`More objectives than current Rival (${rival.name}) · end of turn`, 2, leadsRival)
     if (round >= 2) {
       add('Objectives controlled · Command phase' + (round === 5 ? ' / final turn' : ''), commandOwn.length * 3)
       add('Non-home objectives while your HOME is controlled · cumulative',
@@ -186,11 +205,12 @@ export function evaluateOfficialPrimary(
     const kills = rivalConfirmation.enemyUnitsDestroyedThisTurn ?? 0
     const losses = rivalConfirmation.friendlyUnitsDestroyedSinceLastTurn ?? 0
     if (![kills, losses].every((count) => Number.isSafeInteger(count) && count >= 0)) throw new Error('Unit counts must be whole non-negative numbers.')
-    add(`One or more current Rival (${rival.name}) units destroyed this turn`, 3, kills > 0)
+    add(v2 ? 'Enemy unit destroyed by your army' : `One or more current Rival (${rival.name}) units destroyed this turn`, 3, kills > 0)
     if (round >= 2) {
       add('Control a non-home objective · Command phase', points.meatgrinderHold, commandNonHome.length > 0)
-      add('Current Rival units destroyed this turn > own units lost to that Rival since your previous turn', points.meatgrinderTrade, kills > losses)
-      add(`Control current Rival HOME (${rival.homeObjectiveId}) · end of turn`, 5, rivalHome)
+      add(v2 ? 'Units destroyed > losses to both enemies' : 'Current Rival units destroyed this turn > own units lost to that Rival since your previous turn', points.meatgrinderTrade, kills > losses)
+      if (v2) add('Control any enemy HOME', 3, holdsEnemyHome)
+      else add(`Control current Rival HOME (${rival.homeObjectiveId}) · end of turn`, 5, rivalHome)
     }
   } else if (missionId === 'gather-intel') {
     if (round === 1) add('Control CENTER · first round end of turn', points.gatherFirstCenter,
@@ -203,7 +223,8 @@ export function evaluateOfficialPrimary(
     if (round === 5) {
       const markers = new Set([...getOfficialPrimaryMarkers(session, playerId), ...operationMarkerObjectiveIds])
       add('Three operation markers · end of battle', 5, markers.size >= 3)
-      add(`Marker at round 5 Rival HOME (${rival.homeObjectiveId}) · end of battle`, 5,
+      if (v2) add('Marker at either enemy HOME', 5, enemyHomes.some(o => markers.has(o.id)))
+      else add(`Marker at round 5 Rival HOME (${rival.homeObjectiveId}) · end of battle`, 5,
         markers.has(rival.homeObjectiveId))
     }
   } else if (missionId === 'sabotage') {
@@ -212,12 +233,15 @@ export function evaluateOfficialPrimary(
       const objective = session.state.objectives[action.objectiveId]
       const inRivalTerritory = objective.id === rival.homeObjectiveId
         || (objective.type !== 'home' && action.enemyTerritory)
-      if (inRivalTerritory) add(`Current Rival territory (${rival.name}) · ${action.objectiveId} · cumulative`, 2)
+      if (!v2 && inRivalTerritory) add(`Current Rival territory (${rival.name}) · ${action.objectiveId} · cumulative`, 2)
     }
+    if (v2 && actions.some(a => session.state.objectives[a.objectiveId].type === 'home' || a.enemyTerritory))
+      add('Sabotage in enemy territory · once per turn', 2)
     if (round >= 2) add('Control a non-home objective · Command phase', 4, commandNonHome.length > 0)
   } else if (missionId === 'outmanoeuvre') {
-    add(`Control current Rival HOME (${rival.homeObjectiveId}) · end of turn`, points.outmanoeuvreHome, rivalHome)
-    if (round === 1) add('Non-home objectives · first round end of turn', ownNonHome.length * 4)
+    if (v2) add('Control any enemy HOME', points.outmanoeuvreHome, holdsEnemyHome)
+    else add(`Control current Rival HOME (${rival.homeObjectiveId}) · end of turn`, points.outmanoeuvreHome, rivalHome)
+    if (round === 1) add('Non-home objectives · first round end of turn', ownNonHome.length * (v2 ? 3 : 4))
     else if (round <= 3) add('Non-home objectives · Command phase', commandNonHome.length * points.outmanoeuvreCommand)
     else add('Non-home objectives · end of turn', ownNonHome.length * points.outmanoeuvreLate)
   }
@@ -227,7 +251,7 @@ export function evaluateOfficialPrimary(
   const remainingGame = Math.max(0, CAULDRON_PRIMARY_CAP - (session.state.players[playerId]?.score.primary ?? 0))
   const roundPrimary = Math.min(raw, remainingRound, remainingGame)
   return {
-    review: { missionId, missionName, rivalPlayerId: rival.playerId, conditions, operationMarkerObjectiveIds },
+    review: { missionId, missionName, ...(!v2 && { rivalPlayerId: rival.playerId }), conditions, operationMarkerObjectiveIds },
     roundPrimary, capped: roundPrimary < raw,
   }
 }

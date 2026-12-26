@@ -1,3 +1,4 @@
+import { usesFfaV2 } from '../../rulesets/cauldronFFA3/ffaV2'
 import { t as tr } from '../../features/i18n/locale'
 import { Link } from 'react-router-dom'
 import { ArmyBanner, UnitPortrait } from '../../features/factionVisuals/components'
@@ -257,17 +258,21 @@ export function ArmyTracker({
   useEffect(() => {
     setQuickAccessByPlayer(Object.fromEntries(session.setup.players.map((player) => [player.id, quickAccessUnitIds(session, player.id)])))
   }, [session.setup.gameId])
-  const rivalPlayerId = session.setup.rulesetId === CAULDRON_RULESET_ID
+  const rivalPlayerId = !usesFfaV2(session) && session.setup.rulesetId === CAULDRON_RULESET_ID
     ? getCurrentRivalPlayerId(session, session.state.activePlayerId)
     : null
   const requestedHasArmy = Boolean(preferredPlayerId && armyPlayers.some(({ player }) => player.id === preferredPlayerId))
   const rivalHasArmy = armyPlayers.some(({ player }) => player.id === rivalPlayerId)
   const activeHasArmy = armyPlayers.some(({ player }) => player.id === session.state.activePlayerId)
+  // Local damage entry opens on an opponent without assigning a scoring target.
+  const localOpponent = !sharedMode && usesFfaV2(session)
+    ? armyPlayers.find(({ player }) => player.id !== session.state.activePlayerId)?.player.id
+    : undefined
   const defaultPlayerId = requestedHasArmy
     ? preferredPlayerId ?? ''
     : rivalHasArmy
       ? rivalPlayerId ?? ''
-      : activeHasArmy ? session.state.activePlayerId : armyPlayers[0]?.player.id ?? ''
+      : localOpponent ?? (activeHasArmy ? session.state.activePlayerId : armyPlayers[0]?.player.id ?? '')
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null)
   useEffect(() => setSelectedPlayerId(null), [session.setup.gameId, preferredPlayerId, preferredPlayerRequest])
   if (armyPlayers.length === 0) return <section className="empty-state"><h2>{tr("No army roster attached")}</h2></section>

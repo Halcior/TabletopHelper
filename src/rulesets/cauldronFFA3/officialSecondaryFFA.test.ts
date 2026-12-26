@@ -10,7 +10,7 @@ import { authorizeSharedMutation } from '../../multiplayer/sharedEventPolicy'
 import { testArmy } from './cauldronTestUtils'
 import {
   assignOfficialGuards, canScoreOfficialSecondary, discardOfficialAtEndTurn, noteOfficialTarget,
-  officialAwards, officialRedrawReason, replaceOfficialSecondary, scoreOfficialSecondary, startOfficialSecondaryAction,
+  officialAwards, officialWindowNeedsReview, officialRedrawReason, replaceOfficialSecondary, scoreOfficialSecondary, startOfficialSecondaryAction,
 } from './officialSecondary'
 import { OFFICIAL_SECONDARY_BY_ID, OFFICIAL_SECONDARY_IDS } from './officialSecondaryDefinitions'
 import {
@@ -22,12 +22,13 @@ import { advanceCauldronPhase, createCauldronGame } from './session'
 import { secondaryStrategyFor } from './sessionConfig'
 import type { OfficialSecondaryId } from './secondaryTypes'
 
-function game(first: OfficialSecondaryId[], options: { fixed?: boolean; armies?: (armies: Army[]) => void } = {}): BattleSession {
+function game(first: OfficialSecondaryId[], options: { v2?: boolean; fixed?: boolean; armies?: (armies: Army[]) => void } = {}): BattleSession {
   const armies = ['a', 'b', 'c'].map((id) => testArmy(`army-${id}`))
   for (const army of armies) army.units[0].startingModels = 13
   options.armies?.(armies)
   const order = [...first, ...OFFICIAL_SECONDARY_IDS.filter((id) => !first.includes(id))]
   return createCauldronGame({
+    primaryDeck: options.v2 ? 'chapter-approved-ffa' : undefined,
     gameId: 'ffa-secondary-test', guidanceLevel: 'fast', secondaryDeck: 'chapter-approved', armies,
     officialSecondaryStrategy: options.fixed ? 'fixed' : undefined,
     secondaryDeckOrders: Object.fromEntries(['p-a', 'p-b', 'p-c'].map((id) => [id, order])),
@@ -35,7 +36,7 @@ function game(first: OfficialSecondaryId[], options: { fixed?: boolean; armies?:
     players: armies.map((army, index) => ({
       id: `p-${'abc'[index]}`, name: `Player ${'ABC'[index]}`, armyId: army.id,
       deploymentZone: 'ABC'[index] as 'A' | 'B' | 'C', turnPosition: (index + 1) as 1 | 2 | 3,
-      operationalPlanId: 'WYNISZCZENIE',
+      operationalPlanId: 'WYNISZCZENIE', officialPrimaryId: 'meatgrinder',
     })),
   })
 }
@@ -385,5 +386,41 @@ describe('FFA Secondary Balance Patch', () => {
     expect(session.setup.objectives.map((objective) => objective.id)).toEqual(['A-HOME', 'B-HOME', 'C-HOME', 'AB-NEUTRAL', 'AC-NEUTRAL', 'BC-NEUTRAL', 'CENTER'])
     const discarded = discardOfficialAtEndTurn(window(session, 1, 'p-a'), 'p-a', ['OFFICIAL_OUTFLANK'])
     expect(getSecondaryState(discarded)['p-a'].discarded).toHaveLength(1)
+  })
+})
+
+describe('Balanced FFA v2', () => {
+  it('distinguishes identical unit IDs, rejects third-party kills and awards either enemy', () => {
+    const s = game(['OFFICIAL_NO_PRISONERS', 'OFFICIAL_OVERWHELMING_FORCE'], { v2: true })
+    expect(secondaryScope(s, 'p-a', 'OFFICIAL_NO_PRISONERS')).toBeUndefined()
+    const result = kill(kill(kill(window(s, 1, 'p-a'), 'tank'), 'tank', 'p-c'), 'remainder', 'p-c', 'p-b')
+    expect(officialAwards(result, 'p-a', 'OFFICIAL_NO_PRISONERS')).toEqual([4])
+    const ids = officialKillLedger(result).filter(k => k.killerPlayerId === 'p-a').map(k => k.eventId)
+    expect(officialAwards(result, 'p-a', 'OFFICIAL_OVERWHELMING_FORCE', { overwhelmingForceUnitIds: [ids[0]] })).toEqual([3])
+    expect(officialAwards(result, 'p-a', 'OFFICIAL_OVERWHELMING_FORCE', { overwhelmingForceUnitIds: ids })).toEqual([5])
+  })
+
+  it('uses the next seat even in an even round and allows reactive kills in either enemy turn', () => {
+    const s = game(['OFFICIAL_BEACON', 'OFFICIAL_NO_PRISONERS'], { v2: true })
+    expect(canScoreOfficialSecondary(window(s, 2, 'p-b'), 'p-a', 'OFFICIAL_BEACON')).toBe(true)
+    const other = window(s, 2, 'p-c')
+    expect(canScoreOfficialSecondary(other, 'p-a', 'OFFICIAL_BEACON')).toBe(false)
+    expect(canScoreOfficialSecondary(other, 'p-a', 'OFFICIAL_NO_PRISONERS')).toBe(true)
+    expect(officialWindowNeedsReview(other, 'p-a')).toBe(false)
+    expect(officialWindowNeedsReview(kill(other, 'tank', 'p-c'), 'p-a')).toBe(true)
+    expect(canScoreOfficialSecondary(window(s, 5, 'p-c'), 'p-a', 'OFFICIAL_BEACON')).toBe(true)
+  })
+
+  it('locks the random target in the event stream and accepts either adjacent flank', () => {
+    const s = game(['OFFICIAL_A_TEMPTING_TARGET', 'OFFICIAL_FORWARD_POSITION'], { v2: true })
+    const drawn = getSecondaryState(s)['p-a'].active[0]
+    expect(drawn.secondaryRivalPlayerId).toBeUndefined()
+    expect(officialTemptingTargets(s, 'p-a')).toEqual(['CENTER', 'AB-NEUTRAL', 'AC-NEUTRAL'])
+    expect(officialTemptingTargets(s, 'p-a')).toContain(drawn.cardSpecificState?.officialTargetObjectiveId)
+    expect(getSecondaryState(deserializeBattleSession(serializeBattleSession(s)))['p-a'].active[0]).toEqual(drawn)
+    for (const id of ['AB-NEUTRAL', 'AC-NEUTRAL', 'BC-NEUTRAL']) {
+      const end = window(control(control(s, 'CENTER'), id), 1, 'p-a')
+      expect(officialAwards(end, 'p-a', 'OFFICIAL_FORWARD_POSITION')).toEqual(id === 'BC-NEUTRAL' ? [] : [5])
+    }
   })
 })

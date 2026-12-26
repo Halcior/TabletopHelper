@@ -1,3 +1,4 @@
+import { usesFfaV2, nextOpponent } from './ffaV2'
 import { dispatchBattleEvents } from '../../domain/battle/engine'
 import { getPlayerTurnNumber } from '../../domain/battle/missionActions'
 import type { BattleSession } from '../../domain/battle/types'
@@ -7,7 +8,7 @@ import { secondaryStrategyFor } from './sessionConfig'
 import { getGameSecondaryVp, getRoundSecondaryVp, getSecondaryState, isOfficialSecondary, officialDrawEvents } from './secondary'
 import type { OfficialSecondaryConfirmation, OfficialSecondaryId } from './secondaryTypes'
 import {
-  getOfficialSecondaryRival, isOfficialFfa, officialFfaAwards, officialPlayerUnits, officialTemptingTargets,
+  getOfficialSecondaryRival, officialRivalKills, isOfficialFfa, officialFfaAwards, officialPlayerUnits, officialTemptingTargets,
 } from './officialSecondaryFFA'
 
 function assertOfficial(session: BattleSession): void {
@@ -43,9 +44,10 @@ export function canScoreOfficialSecondary(session: BattleSession, playerId: stri
   const lastTurn = session.state.round === session.state.maxRounds
     && session.state.activePlayerId === session.state.turnOrder.at(-1)
   if (definition.scoreAt === 'own' && !ownTurn) return false
-  const rivalId = getOfficialSecondaryRival(session, playerId, cardId)
+  const v2 = usesFfaV2(session)
+  const rivalId = v2 ? nextOpponent(session, playerId) : getOfficialSecondaryRival(session, playerId, cardId)
   if (definition.scoreAt === 'opponent' && !(lastTurn || (!ownTurn && rivalId === session.state.activePlayerId))) return false
-  if (definition.scoreAt === 'either' && !ownTurn && rivalId !== session.state.activePlayerId) return false
+  if (definition.scoreAt === 'either' && !ownTurn && rivalId !== session.state.activePlayerId && !(v2 && definition.category === 'ELIMINATION')) return false
   if (cardId === 'OFFICIAL_DEFEND_STRONGHOLD' && session.state.round === 1) return false
   if ((cardId === 'OFFICIAL_CLEANSE' || cardId === 'OFFICIAL_PLUNDER') && officialActionCount(session, playerId, cardId) === 0) return false
   if (secondaryStrategyFor(session, playerId) === 'fixed') {
@@ -74,7 +76,15 @@ export function officialAwards(session: BattleSession, playerId: string, cardId:
 
 export function officialWindowNeedsReview(session: BattleSession, playerId: string): boolean {
   if (!isOfficialSecondary(session) || session.state.phase !== 'END_TURN') return false
-  return getSecondaryState(session)[playerId]?.active.some((card) => canScoreOfficialSecondary(session, playerId, card.cardId as OfficialSecondaryId)) ?? false
+  return getSecondaryState(session)[playerId]?.active.some(card => {
+    const id = card.cardId as OfficialSecondaryId
+    if (!canScoreOfficialSecondary(session, playerId, id)) return false
+    if (!usesFfaV2(session) || session.state.activePlayerId === playerId || OFFICIAL_SECONDARY_BY_ID[id].category !== 'ELIMINATION') return true
+    // Do not block a remote opponent for an empty kill window. Objective proximity still needs confirmation.
+    return id === 'OFFICIAL_OVERWHELMING_FORCE'
+      ? officialRivalKills(session, playerId, id).some(kill => kill.unitDestroyed)
+      : officialAwards(session, playerId, id).length > 0
+  }) ?? false
 }
 
 export function officialWindowAcknowledged(session: BattleSession, playerId: string): boolean {
@@ -176,7 +186,7 @@ export function startOfficialSecondaryAction(session: BattleSession, playerId: s
 export function scoreOfficialSecondary(session: BattleSession, playerId: string, cardId: OfficialSecondaryId, requestedVp: number, confirmation: OfficialSecondaryConfirmation = {}): BattleSession {
   assertOfficial(session)
   if (!canScoreOfficialSecondary(session, playerId, cardId)) throw new Error('This card cannot score at this turn end or has already scored this turn.')
-  if (!officialAwards(session, playerId, cardId, confirmation).includes(requestedVp)) throw new Error('Choose a valid VP award for this card. Confirm all required conditions, enemies and attributed Rival kills.')
+  if (!officialAwards(session, playerId, cardId, confirmation).includes(requestedVp)) throw new Error(usesFfaV2(session) ? 'Check the conditions and kills attributed to your army.' : 'Choose a valid VP award for this card. Confirm all required conditions, enemies and attributed Rival kills.')
   const strategy = secondaryStrategyFor(session, playerId)
   const state = getSecondaryState(session)[playerId]
   const cardAlready = state.scoreHistory.filter((entry) => entry.cardId === cardId).reduce((sum, entry) => sum + entry.pointsAwarded, 0)
@@ -186,7 +196,7 @@ export function scoreOfficialSecondary(session: BattleSession, playerId: string,
     cauldronEvent(action, {
       playerId, cardId, round: session.state.round, turn: getPlayerTurnNumber(session, playerId),
       turnKey: officialTurnKey(session), pointsAwarded: award,
-      secondaryRivalPlayerId: OFFICIAL_SECONDARY_BY_ID[cardId].usesSecondaryRival ? getOfficialSecondaryRival(session, playerId, cardId) : undefined,
+      secondaryRivalPlayerId: !usesFfaV2(session) && OFFICIAL_SECONDARY_BY_ID[cardId].usesSecondaryRival ? getOfficialSecondaryRival(session, playerId, cardId) : undefined,
       confirmation,
     }),
     ...(award > 0 ? [{ type: 'SCORE_ADJUSTED' as const, payload: { playerId, category: 'secondary' as const, delta: award } }] : []),
@@ -206,11 +216,11 @@ export function officialRedrawReason(session: BattleSession, playerId: string, c
   if (definition.redraw === 'round-one-optional' && session.state.round === 1) return 'Optional replacement in round 1'
   if (definition.redraw === 'no-target') {
     if (isOfficialFfa(session)) {
-      const rivalId = getOfficialSecondaryRival(session, playerId, cardId)
-      const hasTarget = officialPlayerUnits(session, rivalId).some((unit) => !session.state.players[rivalId].units[unit.id]?.destroyed
-        && (cardId === 'OFFICIAL_A_GRIEVOUS_BLOW' ? unit.startingModels >= 13 : (unit.stats?.wounds ?? 0) >= 10))
+      const targets = usesFfaV2(session) ? session.state.turnOrder.filter(id => id !== playerId) : [getOfficialSecondaryRival(session, playerId, cardId)]
+      const hasTarget = targets.some(rivalId => officialPlayerUnits(session, rivalId).some((unit) => !session.state.players[rivalId].units[unit.id]?.destroyed
+        && (cardId === 'OFFICIAL_A_GRIEVOUS_BLOW' ? unit.startingModels >= 13 : (unit.stats?.wounds ?? 0) >= 10)))
       if (hasTarget) return undefined
-      return 'Optional replacement: assigned Secondary Rival has no eligible target'
+      return usesFfaV2(session) ? 'Optional replacement: neither enemy has an eligible target' : 'Optional replacement: assigned Secondary Rival has no eligible target'
     }
     return 'Optional replacement if no eligible target exists'
   }
@@ -268,6 +278,7 @@ export function noteOfficialTarget(session: BattleSession, playerId: string, car
     if (card.cardSpecificState?.officialTargetUnitId || card.cardSpecificState?.officialTargetObjectiveId || card.cardSpecificState?.lastConfirmation) throw new Error('The when-drawn choice is locked for this card.')
     if (!isNewDraw(session, playerId, cardId)) throw new Error('Choose the target when this card is drawn.')
     if (cardId === 'OFFICIAL_A_TEMPTING_TARGET') {
+      if (usesFfaV2(session)) throw new Error('The random objective is locked at draw.')
       if (!officialTemptingTargets(session, playerId).includes(note)) throw new Error('Choose CENTER or the pairwise neutral shared with this card’s Secondary Rival.')
       return dispatchBattleEvents(session, [cauldronEvent('SECONDARY_CARD_STATE_UPDATED', {
         playerId, cardId, patch: { officialTargetObjectiveId: note, lastConfirmation: note },

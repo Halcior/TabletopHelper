@@ -1,3 +1,4 @@
+import { usesFfaV2 } from '../../rulesets/cauldronFFA3/ffaV2'
 import { t as tr } from '../../features/i18n/locale'
 import { totalScore } from '../../domain/battle/selectors'
 import type { BattleSession } from '../../domain/battle/types'
@@ -54,7 +55,7 @@ export function SharedPlayerPerspective({
 
   const ownTurn = doublesScorekeeperId(session.setup, viewerPlayerId) === active.id
   const currentRival = currentRivalPlayerId ? doublesScorekeeperId(session.setup, viewerPlayerId) === currentRivalPlayerId : false
-  const viewerRivalId = session.setup.rulesetId === CAULDRON_RULESET_ID
+  const viewerRivalId = !usesFfaV2(session) && session.setup.rulesetId === CAULDRON_RULESET_ID
     ? getCurrentRivalPlayerId(session, viewerPlayerId)
     : null
   const viewerRival = viewerRivalId ? session.state.players[viewerRivalId] : null
@@ -93,7 +94,7 @@ export function SharedPlayerPerspective({
     <div className="shared-perspective__numbers">
       <div><strong>{totalScore(teamScore ?? viewer)}</strong><span>{tr("VP")}</span></div>
       <div><strong>{teamScore?.cp ?? viewer.cp}</strong><span>{tr("CP")}</span></div>
-      <div><strong>{viewerRivalId ? doublesForceForPlayer(session.setup, viewerRivalId)?.name ?? viewerRival?.name : '—'}</strong><span>{session.setup.doubles ? tr('Enemy force') : tr('Rival')}</span></div>
+      {!usesFfaV2(session) && <div><strong>{viewerRivalId ? doublesForceForPlayer(session.setup, viewerRivalId)?.name ?? viewerRival?.name : '—'}</strong><span>{session.setup.doubles ? tr('Enemy force') : tr('Rival')}</span></div>}
     </div>
 
     {plan && <div className="player-focus-line"><span>{tr("Plan")}</span><strong>{plan.name} · {planProgress}</strong></div>}

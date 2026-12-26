@@ -1,3 +1,4 @@
+import { usesFfaV2 } from './ffaV2'
 import type { BattleSession } from '../../domain/battle/types'
 import type { GuidanceReminder } from '../generic/guidance'
 import { getOperationalPlanState } from './operationalPlans'
@@ -46,7 +47,7 @@ export function getCauldronReminders(session: BattleSession): GuidanceReminder[]
     if (guided && session.state.turnOrder[0] === activeId) reminders.push({
       id: 'round-snapshot',
       title: 'Round snapshot captured',
-      detail: 'Objectives and Rivals saved automatically.',
+      detail: usesFfaV2(session) ? 'Objectives saved automatically.' : 'Objectives and Rivals saved automatically.',
       state: 'complete',
       status: 'Automatic',
     })
@@ -65,7 +66,7 @@ export function getCauldronReminders(session: BattleSession): GuidanceReminder[]
   ]
   if (session.state.phase === 'CHARGE') return [{ id: 'charge-resolve', title: 'Resolve charges and Charge abilities', state: 'action', status: 'Player action' }]
   if (session.state.phase === 'FIGHT') return [
-    { id: 'fight-casualties', title: 'Attribute casualties to the correct attacker', detail: `${rival.name} is the current Rival.`, state: 'attention', status: 'Important' },
+    { id: 'fight-casualties', title: 'Attribute casualties to the correct attacker', detail: usesFfaV2(session) ? 'Only kills by your army count, in any turn.' : `${rival.name} is the current Rival.`, state: 'attention', status: 'Important' },
     { id: 'fight-abilities', title: 'Check Fight and once-per-battle abilities', state: 'action', status: 'Player action' },
   ]
   return officialPrimary

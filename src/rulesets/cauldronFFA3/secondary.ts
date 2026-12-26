@@ -1,3 +1,4 @@
+import { usesFfaV2, temptingTargets, v2Text } from './ffaV2'
 import { resolveCombat } from '../../domain/battle/combatState'
 import type { UnitDefinition } from '../../domain/army/types'
 import { dispatchBattleEvents } from '../../domain/battle/engine'
@@ -69,13 +70,14 @@ export function getSecondaryState(session: BattleSession): SecondaryState {
         break
       }
       case 'SECONDARY_DRAWN': {
-        const drawn = data as { cardId: SecondaryId; round: number; turn: number; secondaryRivalPlayerId?: string }
+        const drawn = data as { cardId: SecondaryId; round: number; turn: number; secondaryRivalPlayerId?: string; drawnObjectiveId?: string }
         const index = player.deck.indexOf(drawn.cardId)
         if (index >= 0) player.deck.splice(index, 1)
         player.active.push({
           cardId: drawn.cardId,
           playerId: player.playerId,
           secondaryRivalPlayerId: drawn.secondaryRivalPlayerId,
+          ...(drawn.drawnObjectiveId && { cardSpecificState: { officialTargetObjectiveId: drawn.drawnObjectiveId, lastConfirmation: drawn.drawnObjectiveId } }),
           status: 'ACTIVE',
           drawnRound: drawn.round,
           drawnTurn: drawn.turn,
@@ -320,9 +322,11 @@ export function officialDrawEvents(session: BattleSession, playerId: string, dec
   let drawn = 0
   for (const cardId of deck) {
     if (drawn >= count) break
-    const usesRival = OFFICIAL_SECONDARY_BY_ID[cardId as keyof typeof OFFICIAL_SECONDARY_BY_ID]?.usesSecondaryRival
+    const targets = usesFfaV2(session) && cardId === 'OFFICIAL_A_TEMPTING_TARGET' ? temptingTargets(session, playerId) : []
+    const usesRival = !usesFfaV2(session) && OFFICIAL_SECONDARY_BY_ID[cardId as keyof typeof OFFICIAL_SECONDARY_BY_ID]?.usesSecondaryRival
     events.push(cauldronEvent('SECONDARY_DRAWN', {
       playerId, cardId, round, turn,
+      ...(targets.length && { drawnObjectiveId: targets[Math.floor(Math.random() * targets.length)] }),
       ...(usesRival ? { secondaryRivalPlayerId: getCurrentRivalPlayerId(session, playerId, round) } : {}),
     }))
     // This card must be replaced in Battle Round 1. Its replacement is a bonus draw.
@@ -880,6 +884,7 @@ export function getActiveSecondaryViews(session: BattleSession, playerId: string
   if (isOfficialSecondary(session)) return (state?.active ?? []).map((card) => {
     const definition = OFFICIAL_SECONDARY_BY_ID[card.cardId as keyof typeof OFFICIAL_SECONDARY_BY_ID]
     const ffa = session.setup.players.length === 3
+    const v2 = usesFfaV2(session)
     const savedRival = card.secondaryRivalPlayerId ? session.state.players[card.secondaryRivalPlayerId] : undefined
     const rivalName = savedRival?.name ?? 'Unrecorded rival (check at the table)'
     const targetLabel = ffa && definition.enemyScope === 'rival'
@@ -891,9 +896,9 @@ export function getActiveSecondaryViews(session: BattleSession, playerId: string
       cardId: card.cardId,
       name: definition.name,
       vp: definition.vp,
-      objective: ffa ? officialFfaDescription(definition.id) : definition.description,
+      objective: v2 ? v2Text[definition.id] ?? officialFfaDescription(definition.id) : ffa ? officialFfaDescription(definition.id) : definition.description,
       status: 'INPUT_REQUIRED',
-      progress: targetLabel + timingLabel + (secondaryStrategyFor(session, playerId) === 'fixed'
+      progress: v2 ? (card.cardSpecificState?.officialTargetObjectiveId ?? (definition.category === 'ELIMINATION' ? 'Only kills by your army count, in any turn.' : '')) : targetLabel + timingLabel + (secondaryStrategyFor(session, playerId) === 'fixed'
         ? 'Fixed: score whenever the condition is met, up to 20 VP for this card.'
         : `Tactical: confirm at the end of ${definition.scoreAt === 'either' ? 'your or the assigned Rival’s turn' : definition.scoreAt === 'own' ? 'your turn' : 'the assigned Rival’s turn'}.`),
       pointsAwarded: state.scoreHistory.filter((entry) => entry.cardId === card.cardId).reduce((sum, entry) => sum + entry.pointsAwarded, 0),

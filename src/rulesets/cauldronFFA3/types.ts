@@ -12,7 +12,7 @@ export type SecondaryDeck = 'cauldron' | 'chapter-approved'
 export type PrimaryDeck = 'cauldron' | 'chapter-approved-ffa' | 'chapter-approved-duel'
 import type { ForceDisposition } from './duelPrimary'
 export type OfficialPrimaryId = 'battlefield-dominance' | 'meatgrinder' | 'gather-intel' | 'sabotage' | 'outmanoeuvre'
-export type OfficialPrimaryBalance = 'original' | 'balanced-v1'
+export type OfficialPrimaryBalance = 'original' | 'balanced-v1' | 'balanced-v2'
 export type OfficialSecondaryStrategy = 'tactical' | 'fixed'
 export type OperationalPlanId =
   | 'WYNISZCZENIE'
@@ -121,9 +121,9 @@ export type OfficialPrimaryConfirmation = {
   /** Optional for older inputs; new physical confirmations belong to this Rival. */
   rivalPlayerId?: string
   actions?: OfficialPrimaryAction[]
-  /** Only units from the current Rival army. */
+  /** Units destroyed by you across both armies in v2, Current Rival only in v1. */
   enemyUnitsDestroyedThisTurn?: number
-  /** Only own losses caused by the current Rival since the previous own turn. */
+  /** Losses since your previous turn to both armies in v2, Current Rival only in v1. */
   friendlyUnitsDestroyedSinceLastTurn?: number
 }
 

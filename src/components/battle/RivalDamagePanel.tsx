@@ -1,3 +1,4 @@
+import { usesFfaV2 } from '../../rulesets/cauldronFFA3/ffaV2'
 import { t as tr } from '../../features/i18n/locale'
 import { selectRecentUnits } from '../../domain/battle/recentUnits'
 import { CombatControls } from './CombatControls'
@@ -167,18 +168,18 @@ export function RivalDamagePanel({
           onClick={() => setVictimPlayerId(playerId)}
         >
           <strong>{player.name}</strong>
-          <span>{isRival ? ffaRivals ? tr('Current Rival · Primary') : tr('Current Rival · scoring target') : tr('Other opponent')}</span>
+          <span>{usesFfaV2(session) ? tr('Opponent') : isRival ? ffaRivals ? tr('Current Rival · Primary') : tr('Current Rival · scoring target') : tr('Other opponent')}</span>
         </button>
       })}
     </div>}
 
     {victim && army ? <>
-      <div className={`rival-damage-panel__scoring-note${victimIsRival ? ' is-rival' : ''}`}>
+      {!usesFfaV2(session) && <div className={`rival-damage-panel__scoring-note${victimIsRival ? ' is-rival' : ''}`}>
         <strong>{victimIsRival ? tr('Current Rival') : ffaRivals ? tr('Other opponent') : tr('Non-Rival target')}</strong>
         <span>{ffaRivals ? tr('Secondary kill scoring uses each card’s Target Rival, which can differ from Current Rival.') : victimIsRival
           ? tr('Kills can satisfy Rival-based Cauldron Secondary conditions.')
           : tr('You can attack and record losses normally, but Rival-only kill scoring does not count this opponent.')}</span>
-      </div>
+      </div>}
 
       <div className="combat-recent-targets" aria-label={tr("Recent combat targets")}>{selectRecentUnits(session, victimPlayerId, 3).map(({ unitId }) => { const unit = army.units.find((item) => item.id === unitId); return unit && !victim.units[unitId]?.destroyed ? <button key={unitId} onClick={() => setQuery(unit.name)}>{unit.name}</button> : null })}</div>
       <label className="rival-damage-panel__search">
@@ -204,7 +205,7 @@ export function RivalDamagePanel({
       </div>
     </> : <p className="context-note">{tr("This opponent has no army roster attached.")}</p>}
 
-    <p className="rival-damage-panel__note">{tr("Any opponent can be attacked in FFA. The Rival only determines which opponent counts for Rival-specific scoring. The army owner still controls healing, Battle-shock, abilities and corrections.")}</p>
+    <p className="rival-damage-panel__note">{usesFfaV2(session) ? tr("Only kills by your army count, in any turn.") : tr("Any opponent can be attacked in FFA. The Rival only determines which opponent counts for Rival-specific scoring. The army owner still controls healing, Battle-shock, abilities and corrections.")}</p>
 
     {notice && <div className={`battle-action-toast${notice.unitDestroyed ? ' battle-action-toast--kill' : ''}`} role="status" aria-live="polite">
       <div className="battle-action-toast__body">

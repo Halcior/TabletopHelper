@@ -1,3 +1,4 @@
+import { usesFfaV2 } from '../rulesets/cauldronFFA3/ffaV2'
 import { t as tr } from '../features/i18n/locale'
 import { TableMode } from '../components/battle/TableMode'
 import { BattleClock } from '../features/battleClock/BattleClock'
@@ -235,7 +236,7 @@ function BattleDashboardView({ battleId }: { battleId?: string }) {
     ? ['overview', 'army', 'objectives', 'cards', 'log', 'report']
     : ['overview', 'army', 'objectives', 'log', 'report']
   const endOfRound = cauldron && isCauldronEndOfRound(session)
-  const rivalId = cauldron ? getCurrentRivalPlayerId(session, active.id) : null
+  const rivalId = cauldron && !usesFfaV2(session) ? getCurrentRivalPlayerId(session, active.id) : null
   const rival = rivalId ? session.state.players[rivalId] : null
   const primaryViewerId = sharedBattle && viewerPlayerId ? doublesScorekeeperId(session.setup, viewerPlayerId) : active.id
   const duelReviewWindow = duelPrimary ? getDuelPrimaryReviewWindow(session, primaryViewerId) : undefined
@@ -433,7 +434,7 @@ function BattleDashboardView({ battleId }: { battleId?: string }) {
         </div>}
         </div>
         <BattleClock session={session} />
-        {officialSecondary && session.setup.players.length === 3 && <RivalRotationNotice session={session} playerId={primaryViewerId} />}
+        {officialSecondary && !usesFfaV2(session) && session.setup.players.length === 3 && <RivalRotationNotice session={session} playerId={primaryViewerId} />}
         {sharedBattle && <SharedSyncWarning battleId={session.setup.gameId} />}
         {sharedBattle && <div className={`shared-flow-notice${canControlTurn ? ' shared-flow-notice--active' : ''}`}>
           <span aria-live="polite">{sharedTurnStatus}</span>

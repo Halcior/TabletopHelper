@@ -1,3 +1,4 @@
+import { usesFfaV2 } from '../../rulesets/cauldronFFA3/ffaV2'
 import { t as tr } from '../../features/i18n/locale'
 import type { BattleSession } from '../../domain/battle/types'
 import { getCauldronEventData } from '../../rulesets/cauldronFFA3/events'
@@ -39,7 +40,7 @@ export function OfficialSecondaryConfirmationFields({ session, playerId, cardId,
       {check('beaconOutsideOwnDeployment', 'Selected unit outside own deployment zone')}
       {check('unitWhollyOutsideOwnTerritory', 'Selected unit wholly outside own Territory; boundary counts as inside')}
     </>
-    case 'OFFICIAL_BEHIND_ENEMY_LINES': return <label>{tr("Qualifying units wholly within ")}{session.state.players[getOfficialSecondaryRival(session, playerId, cardId)]?.name}{tr("’s deployment zone")}<input type="number" min="0" step="1" value={value.behindEnemyLinesUnitCount ?? ''} onChange={(event) => update({ behindEnemyLinesUnitCount: Number(event.target.value) })} /></label>
+    case 'OFFICIAL_BEHIND_ENEMY_LINES': return <label>{usesFfaV2(session) ? tr("Qualifying units wholly in either enemy deployment zone") : <>{tr("Qualifying units wholly within ")}{session.state.players[getOfficialSecondaryRival(session, playerId, cardId)]?.name}{tr("’s deployment zone")}</>}<input type="number" min="0" step="1" value={value.behindEnemyLinesUnitCount ?? ''} onChange={(event) => update({ behindEnemyLinesUnitCount: Number(event.target.value) })} /></label>
     case 'OFFICIAL_ENGAGE_ON_ALL_FRONTS': return <label>{tr("Qualifying battlefield quarters")}<select value={value.qualifyingQuarterCount ?? 0} onChange={(event) => update({ qualifyingQuarterCount: Number(event.target.value) })}><option value={0}>{tr("Condition not met")}</option><option value={3}>{tr("Three quarters")}</option><option value={4}>{tr("Four quarters")}</option></select></label>
     case 'OFFICIAL_OUTFLANK': return <>
       {check('outflankUnitNearEdge', 'Qualifying own unit within 6″ of a battlefield edge')}
@@ -50,10 +51,12 @@ export function OfficialSecondaryConfirmationFields({ session, playerId, cardId,
       <input type="checkbox" checked={value.guardingObjectiveIdsInRange?.includes(objectiveId) ?? false} onChange={(event) => toggleId('guardingObjectiveIdsInRange', objectiveId, event.target.checked)} />
       <span>{missionObjectiveLabel(session, objectiveId)} · {missionUnitLabel(session, playerId, unitId)} {tr(" still in objective range")}</span>
     </label>)}</>
-    case 'OFFICIAL_OVERWHELMING_FORCE': return <>{[...new Set(officialRivalKills(session, playerId, cardId).filter((kill) => kill.unitDestroyed).map((kill) => kill.unitId))].map((unitId) => <label className="review-check-row" key={unitId}>
+    case 'OFFICIAL_OVERWHELMING_FORCE': return <>{officialRivalKills(session, playerId, cardId).filter(kill => kill.unitDestroyed).map(kill => {
+      const unitId = usesFfaV2(session) ? kill.eventId : kill.unitId
+      return <label className="review-check-row" key={unitId}>
       <input type="checkbox" checked={value.overwhelmingForceUnitIds?.includes(unitId) ?? false} onChange={(event) => toggleId('overwhelmingForceUnitIds', unitId, event.target.checked)} />
-      <span>{officialPlayerUnits(session, getOfficialSecondaryRival(session, playerId, cardId)).find((unit) => unit.id === unitId)?.name} {tr(" began this turn in range of an objective")}</span>
-    </label>)}</>
+      <span>{session.state.players[kill.targetPlayerId]?.name} · {officialPlayerUnits(session, kill.targetPlayerId).find((unit) => unit.id === kill.unitId)?.name} {tr(" began this turn in range of an objective")}</span>
+    </label>})}</>
     case 'OFFICIAL_CLEANSE': return <>{getCauldronEventData<{ playerId: string; cardId: string; turnKey: string; target: string; unit: string }>(session, 'SECONDARY_OFFICIAL_ACTION_STARTED')
       .filter((action) => action.playerId === playerId && action.cardId === cardId && action.turnKey === officialTurnKey(session)).map((action) => <label className="review-check-row" key={action.target}>
         <input type="checkbox" checked={value.completedCleanseObjectiveIds?.includes(action.target) ?? false} onChange={(event) => toggleId('completedCleanseObjectiveIds', action.target, event.target.checked)} />

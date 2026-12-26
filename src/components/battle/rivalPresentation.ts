@@ -1,3 +1,4 @@
+import { usesFfaV2 } from '../../rulesets/cauldronFFA3/ffaV2'
 import { t } from '../../features/i18n/locale'
 import type { BattleSession } from '../../domain/battle/types'
 import { OFFICIAL_SECONDARY_BY_ID } from '../../rulesets/cauldronFFA3/officialSecondaryDefinitions'
@@ -17,7 +18,7 @@ export function rivalIdentity(session: BattleSession, playerId: string): string 
 
 /** Presentation only. Never reassign a missing saved target to the Current Rival. */
 export function secondaryScope(session: BattleSession, playerId: string, cardId: SecondaryId) {
-  if (!isOfficialFfa(session) || !cardId.startsWith('OFFICIAL_')) return undefined
+  if (usesFfaV2(session) || !isOfficialFfa(session) || !cardId.startsWith('OFFICIAL_')) return undefined
   const definition = OFFICIAL_SECONDARY_BY_ID[cardId as OfficialSecondaryId]
   const card = getSecondaryState(session)[playerId]?.active.find((entry) => entry.cardId === cardId)
   if (!card) return undefined

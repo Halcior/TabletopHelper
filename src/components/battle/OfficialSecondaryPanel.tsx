@@ -1,3 +1,4 @@
+import { usesFfaV2, v2Text } from '../../rulesets/cauldronFFA3/ffaV2'
 import { t as tr } from '../../features/i18n/locale'
 import { Fragment, useState } from 'react'
 import type { BattleSession } from '../../domain/battle/types'
@@ -42,6 +43,7 @@ function OfficialSecondaryForm({ session, playerId, editable }: OfficialSecondar
   const { scoreOfficialSecondary, replaceOfficialSecondary, discardOfficialAtEndTurn, noteOfficialTarget, acknowledgeOfficialWindow, assignOfficialGuards } = useBattleStore()
   const state = getSecondaryState(session)[playerId]
   const ffa = isOfficialFfa(session)
+  const v2 = usesFfaV2(session)
   const fixed = secondaryStrategyFor(session, playerId) === 'fixed'
   const ownTurn = session.state.activePlayerId === playerId
   const command = session.state.phase === 'COMMAND' && ownTurn
@@ -82,7 +84,7 @@ function OfficialSecondaryForm({ session, playerId, editable }: OfficialSecondar
         const redraw = editable && command ? officialRedrawReason(session, playerId, cardId) : undefined
         const canScore = editable && canScoreOfficialSecondary(session, playerId, cardId)
         const confirmationKey = `${turnKey}:${cardId}`
-        const rivalId = definition.usesSecondaryRival ? getOfficialSecondaryRival(session, playerId, cardId) : undefined
+        const rivalId = !v2 && definition.usesSecondaryRival ? getOfficialSecondaryRival(session, playerId, cardId) : undefined
         const confirmation = { ...confirmations[confirmationKey], ...(rivalId ? { secondaryRivalPlayerId: rivalId } : {}) }
         const awards = officialAwards(session, playerId, cardId, confirmation)
         const chosenAward = awards.includes(selectedVp[cardId]) ? selectedVp[cardId] : awards[0] ?? 0
@@ -109,9 +111,9 @@ function OfficialSecondaryForm({ session, playerId, editable }: OfficialSecondar
         const choiceRequired = pendingGuards || (editable && command && (temptingTarget || beacon) && !note)
         const actionAvailable = editable && ownTurn && session.state.phase === 'SHOOTING' && missionAction
         const required = choiceRequired || canScore || Boolean(redraw) || canDiscard
-        const status = canScore && !ffa ? 'Needs Confirmation' : canScore && actualAward > 0 ? 'Ready to Score' : required ? 'Action Required' : definition.scoreAt === 'opponent' && ownTurn ? 'Awaiting Rival' : 'Active'
-        const description = ffa ? officialFfaDescription(cardId) : definition.description
-        const firstSentence = ffa ? FFA_SCORING_BRIEF[cardId] : description.split(/(?<=[.!?])\s/)[0]
+        const status = canScore && !ffa ? 'Needs Confirmation' : canScore && actualAward > 0 ? 'Ready to Score' : required ? 'Action Required' : definition.scoreAt === 'opponent' && ownTurn ? v2 ? 'Awaiting next opponent' : 'Awaiting Rival' : 'Active'
+        const description = v2 ? v2Text[cardId] ?? officialFfaDescription(cardId) : ffa ? officialFfaDescription(cardId) : definition.description
+        const firstSentence = ffa && !v2 ? FFA_SCORING_BRIEF[cardId] : description.split(/(?<=[.!?])\s/)[0]
         const group = endTurn ? reviewGroup(cardId) : undefined
         return <Fragment key={cardId}>
           {group && (index === 0 || reviewGroup(cards[index - 1].cardId as OfficialSecondaryId) !== group) && <h3 className="secondary-review-group">{tr(group)}</h3>}
@@ -160,7 +162,7 @@ function OfficialSecondaryForm({ session, playerId, editable }: OfficialSecondar
           {editable && command && !fixed && !newOrdersUsed && state.deck.length > 0 && player.cp > 0 && <button type="button" onClick={() => replaceOfficialSecondary(playerId, cardId, true)}>{tr("New Orders · replace for 1 CP (once per battle)")}</button>}
           {canScore && <div className="official-secondary-input">
             {ffa && <OfficialSecondaryConfirmationFields session={session} playerId={playerId} cardId={cardId} value={confirmation} onChange={(value) => setConfirmations((current) => ({ ...current, [confirmationKey]: value }))} />}
-            {ffa && definition.category === 'ELIMINATION' && <small>{tr("Attributed kills against ")}{session.state.players[rivalId!]?.name} {tr(" this turn: ")}{officialRivalKills(session, playerId, cardId).filter((kill) => kill.unitDestroyed).length} {tr(" units / ")}{officialRivalKills(session, playerId, cardId).reduce((sum, kill) => sum + kill.modelsDestroyed, 0)} {tr(" models. Only qualifying kills count.")}</small>}
+            {ffa && definition.category === 'ELIMINATION' && <small>{v2 ? tr("Your kills against both opponents") : <>{tr("Attributed kills against ")}{session.state.players[rivalId!]?.name}</>} {tr(" this turn: ")}{officialRivalKills(session, playerId, cardId).filter((kill) => kill.unitDestroyed).length} {tr(" units / ")}{officialRivalKills(session, playerId, cardId).reduce((sum, kill) => sum + kill.modelsDestroyed, 0)} {tr(" models. Only qualifying kills count.")}</small>}
             <label>{tr("Confirmed award")}<select value={chosenAward} onChange={(event) => setSelectedVp((current) => ({ ...current, [cardId]: Number(event.target.value) }))}>{awards.length === 0 && <option value={0}>{tr("Condition not met or confirmations needed")}</option>}{awards.map((vp) => <option key={vp} value={vp}>{vp} {tr(" VP")}</option>)}</select></label>
             <button className="button--gold" type="button" disabled={awards.length === 0} onClick={() => scoreOfficialSecondary(playerId, cardId, chosenAward, confirmation)}>{tr("Condition met · score ")}{actualAward} {tr(" VP")}</button><small>{actualAward < chosenAward ? tr(`Limited from ${chosenAward} VP by the round, game, or Fixed-card cap. `, "Limited from {0} VP by the round, game, or Fixed-card cap. ") : ''}{tr("Check the full condition on the table before scoring.")}</small>
           </div>}
@@ -173,9 +175,10 @@ function OfficialSecondaryForm({ session, playerId, editable }: OfficialSecondar
     {canDiscard && selectedDiscard.length > 0 && <div className="review-actions"><button type="button" onClick={() => { discardOfficialAtEndTurn(playerId, selectedDiscard); setSelectedDiscard([]) }}>{tr("Discard ")}{selectedDiscard.length} {tr(" card(s) · gain 1 CP")}</button></div>}
     {editable && endTurn && officialWindowNeedsReview(session, playerId) && <div className="review-actions"><button type="button" onClick={() => acknowledgeOfficialWindow(playerId)}>{tr("Finished reviewing ")}{session.state.players[session.state.activePlayerId].name}{tr("’s turn · no more cards to score")}</button></div>}
     {editable && endTurn && officialWindowAcknowledged(session, playerId) && <p className="secondary-feedback" role="status">{tr("✓ This turn’s Secondary review is complete.")}</p>}
-    {ffa && <RivalHelp />}
+    {ffa && !v2 && <RivalHelp />}
     <InfoDisclosure label={tr("Secondary rules & table confirmations")}>
-    {ffa && <p className="context-note">{tr("FFA balance patch: each Rival card keeps the Rival assigned when drawn. Physical enemy presence checks both other armies; only kills by your own army against the assigned Rival count. Primary still uses Current Rival. NML is outside all deployment zones; fixed Territories A/B/C are a separate layer. Territory boundaries count as inside; “outside” requires wholly outside. Confirm distances and footprints at the table.")}</p>}
+    {v2 && <p className="context-note">{tr("Only kills by your army count, in any turn.")}</p>}
+    {ffa && !v2 && <p className="context-note">{tr("FFA balance patch: each Rival card keeps the Rival assigned when drawn. Physical enemy presence checks both other armies; only kills by your own army against the assigned Rival count. Primary still uses Current Rival. NML is outside all deployment zones; fixed Territories A/B/C are a separate layer. Territory boundaries count as inside; “outside” requires wholly outside. Confirm distances and footprints at the table.")}</p>}
     {ffa && fixed && <p className="context-note">{tr("Fixed is experimental in FFA because matchups affect target availability. Tactical is recommended.")}</p>}
     <p className="context-note">{fixed
       ? tr('Your two Fixed cards stay active. Each can score up to 20 VP during the battle; enter its award once per eligible turn.')

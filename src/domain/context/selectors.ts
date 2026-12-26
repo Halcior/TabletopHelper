@@ -1,3 +1,4 @@
+import { usesFfaV2 } from '../../rulesets/cauldronFFA3/ffaV2'
 import type { UnitDefinition } from '../army/types'
 import { getActiveMissionActionForUnit, getPlayerTurnNumber, getUnitDefinition } from '../battle/missionActions'
 import type { BattleSession, PlayerState } from '../battle/types'
@@ -35,6 +36,7 @@ export function selectActivePlayer(session: BattleSession): PlayerState {
 
 export function selectCurrentRival(session: BattleSession, playerId = session.state.activePlayerId): PlayerState | null {
   if (session.setup.rulesetId !== CAULDRON_RULESET_ID) return null
+  if (usesFfaV2(session)) return null
   const rivalId = getCurrentRivalPlayerId(session, playerId)
   return session.state.players[rivalId] ?? null
 }

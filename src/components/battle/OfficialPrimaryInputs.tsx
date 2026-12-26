@@ -1,3 +1,4 @@
+import { usesFfaV2 } from '../../rulesets/cauldronFFA3/ffaV2'
 import { t as tr } from '../../features/i18n/locale'
 import type { BattleSession } from '../../domain/battle/types'
 import {
@@ -14,15 +15,16 @@ export function OfficialPrimaryInputs({ session, playerId, value, onChange }: {
   onChange: (value: OfficialPrimaryConfirmation) => void
 }) {
   const missionId = getOfficialPrimaryId(session, playerId)
+  const v2 = usesFfaV2(session)
   const rival = getOfficialPrimaryRival(session, playerId)
   function confirm(patch: Partial<OfficialPrimaryConfirmation>) {
-    onChange({ ...value, ...patch, rivalPlayerId: rival.playerId })
+    onChange({ ...value, ...patch, rivalPlayerId: v2 ? undefined : rival.playerId })
   }
   if (missionId === 'meatgrinder') return <div className="official-primary-inputs">
-    <p>{tr("Current Rival: ")}{rival.name}{tr(". Count that Rival's units destroyed this turn and your units destroyed by that same Rival since your previous turn. Confirm both counts at the table.")}</p>
-    <label>{tr("Current Rival units destroyed this turn")}<input type="number" min="0" step="1" value={value.enemyUnitsDestroyedThisTurn ?? 0}
+    <p>{v2 ? tr("Count your kills and losses against both armies combined.") : <>{tr("Current Rival: ")}{rival.name}{tr(". Count that Rival's units destroyed this turn and your units destroyed by that same Rival since your previous turn. Confirm both counts at the table.")}</>}</p>
+    <label>{tr(v2 ? "Enemy units your army destroyed this turn" : "Current Rival units destroyed this turn")}<input type="number" min="0" step="1" value={value.enemyUnitsDestroyedThisTurn ?? 0}
       onChange={(event) => confirm({ enemyUnitsDestroyedThisTurn: Number(event.target.value) })} /></label>
-    {session.state.round >= 2 && <label>{tr("Own units destroyed by current Rival since your previous turn")}<input type="number" min="0" step="1" value={value.friendlyUnitsDestroyedSinceLastTurn ?? 0}
+    {session.state.round >= 2 && <label>{tr(v2 ? "Your losses to both enemies since your previous turn" : "Own units destroyed by current Rival since your previous turn")}<input type="number" min="0" step="1" value={value.friendlyUnitsDestroyedSinceLastTurn ?? 0}
       onChange={(event) => confirm({ friendlyUnitsDestroyedSinceLastTurn: Number(event.target.value) })} /></label>}
   </div>
   if (missionId !== 'gather-intel' && missionId !== 'sabotage') return null
@@ -58,8 +60,8 @@ export function OfficialPrimaryInputs({ session, playerId, value, onChange }: {
           : <input value={action.unitName} onChange={(event) => replace({ unitName: event.target.value })} placeholder={tr("Unit name")} />}
         </label>}
         {action && missionId === 'sabotage' && (objective.type !== 'home'
-          ? <label className="review-check-row"><input type="checkbox" checked={Boolean(action.enemyTerritory)} onChange={(event) => replace({ enemyTerritory: event.target.checked })} /><span>{tr("This objective is in current Rival territory (")}{rival.name}{tr(") (+2 VP)")}</span></label>
-          : <small>{objective.id === rival.homeObjectiveId ? tr('Current Rival HOME · +2 VP territory bonus.') : tr('No Rival territory bonus at this HOME.')}</small>)}
+          ? <label className="review-check-row"><input type="checkbox" checked={Boolean(action.enemyTerritory)} onChange={(event) => replace({ enemyTerritory: event.target.checked })} /><span>{v2 ? tr("Enemy territory (+2 VP once per turn)") : <>{tr("This objective is in current Rival territory (")}{rival.name}{tr(") (+2 VP)")}</>}</span></label>
+          : <small>{v2 ? tr("Enemy territory (+2 VP once per turn)") : objective.id === rival.homeObjectiveId ? tr('Current Rival HOME · +2 VP territory bonus.') : tr('No Rival territory bonus at this HOME.')}</small>)}
       </div>
     })}
   </div>

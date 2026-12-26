@@ -1,3 +1,4 @@
+import { usesFfaV2 } from './ffaV2'
 import type { BattleSession } from '../../domain/battle/types'
 import { getCauldronConfig } from './sessionConfig'
 
@@ -45,10 +46,11 @@ export const BALANCED_PRIMARY_POINTS: PrimaryPoints = {
 export function usesBalancedFfaPrimary(session: BattleSession): boolean {
   const config = getCauldronConfig(session)
   return config.primaryDeck === 'chapter-approved-ffa'
-    && config.officialPrimaryBalance === FFA_PRIMARY_BALANCE_VERSION
+    && (config.officialPrimaryBalance === FFA_PRIMARY_BALANCE_VERSION || usesFfaV2(session))
 }
 
 export function officialPrimaryPoints(session: BattleSession): PrimaryPoints {
   // Untagged saved battles retain the point values they started with.
+  if (usesFfaV2(session)) return { ...BALANCED_PRIMARY_POINTS, outmanoeuvreHome: 5, outmanoeuvreCommand: 5, outmanoeuvreLate: 6 }
   return usesBalancedFfaPrimary(session) ? BALANCED_PRIMARY_POINTS : ORIGINAL_PRIMARY_POINTS
 }

@@ -20,7 +20,7 @@ for (const width of [375, 1440]) test(`FFA ${width}px: locked targets, separate 
       const armies = ['a', 'b', 'c'].map((id) => testArmy(`army-${id}`))
       let session = createCauldronGame({
         gameId: 'ffa-secondary-ui', guidanceLevel: 'fast', armies,
-        primaryDeck: 'chapter-approved-ffa', secondaryDeck: 'chapter-approved', objectiveLayout: 'expanded-7',
+        primaryDeck: 'chapter-approved-ffa', officialPrimaryBalance: 'balanced-v1', secondaryDeck: 'chapter-approved', objectiveLayout: 'expanded-7',
         secondaryDeckOrders: Object.fromEntries(['p-a', 'p-b', 'p-c'].map((id) => [id, order])),
         players: armies.map((army: { id: string }, index: number) => ({
           id: `p-${'abc'[index]}`, name: `Player ${'ABC'[index]}`, armyId: army.id,

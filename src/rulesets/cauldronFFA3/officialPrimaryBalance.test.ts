@@ -15,7 +15,7 @@ function game(mission: OfficialPrimaryId, balance?: OfficialPrimaryBalance) {
   const armies = ['a', 'b', 'c'].map((id) => testArmy(`army-${id}`))
   return createCauldronGame({
     gameId: 'primary-balance', guidanceLevel: 'fast', armies, primaryDeck: 'chapter-approved-ffa',
-    officialPrimaryBalance: balance, objectiveLayout: 'expanded-7',
+    secondaryDeck: balance === 'balanced-v2' ? 'chapter-approved' : undefined, officialPrimaryBalance: balance, objectiveLayout: 'expanded-7',
     players: armies.map((army, index) => ({
       id: `p-${'abc'[index]}`, name: `Player ${index + 1}`, armyId: army.id,
       deploymentZone: 'ABC'[index] as 'A' | 'B' | 'C', turnPosition: (index + 1) as 1 | 2 | 3,
@@ -146,5 +146,30 @@ describe('FFA Primary VP balance', () => {
     expect(evaluateOfficialPrimary(later, 'p-a').roundPrimary).toBe(4)
     expect(getOfficialPrimaryMission(later, 'p-a').rules[1]).toContain('7 VP per completed')
     expect(getOfficialPrimaryMission(game('gather-intel'), 'p-a').rules[1]).toContain('8 VP per completed')
+  })
+})
+
+describe('Both enemy armies in v2', () => {
+  it('requires a lead over each army and allows no bonus for a tie', () => {
+    const s = control(control(game('battlefield-dominance', 'balanced-v2'), 'CENTER'), 'C-HOME', 'p-c')
+    expect(evaluateOfficialPrimary(s, 'p-a').roundPrimary).toBe(0)
+    expect(evaluateOfficialPrimary(control(s, 'A-HOME'), 'p-a').roundPrimary).toBe(2)
+  })
+  it('scores either HOME equally and caps the territory bonus once', () => {
+    for (const id of ['B-HOME', 'C-HOME']) {
+      const s = control(game('outmanoeuvre', 'balanced-v2'), id)
+      expect(evaluateOfficialPrimary(s, 'p-a').roundPrimary).toBe(8)
+      expect(evaluateOfficialPrimary(s, 'p-a', 4).roundPrimary).toBe(11)
+    }
+    const s = control(control(game('sabotage', 'balanced-v2'), 'B-HOME'), 'C-HOME')
+    expect(evaluateOfficialPrimary(s, 'p-a', 1, { actions: [
+      { unitName: 'First', objectiveId: 'B-HOME' }, { unitName: 'Second', objectiveId: 'C-HOME' },
+    ] }, true).roundPrimary).toBe(10)
+  })
+  it('scores Meatgrinder against combined losses and Intel on the other HOME', () => {
+    const s = command(control(game('meatgrinder', 'balanced-v2'), 'C-HOME'), 2)
+    expect(evaluateOfficialPrimary(s, 'p-a', 2, { enemyUnitsDestroyedThisTurn: 2, friendlyUnitsDestroyedSinceLastTurn: 2 }).roundPrimary).toBe(11)
+    const intel = control(game('gather-intel', 'balanced-v2'), 'C-HOME')
+    expect(evaluateOfficialPrimary(intel, 'p-a', 5, { actions: [{ unitName: 'First', objectiveId: 'C-HOME' }] }).review.conditions.at(-1)?.vp).toBe(5)
   })
 })
