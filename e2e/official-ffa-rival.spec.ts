@@ -59,6 +59,7 @@ test('three Tactical phones keep Primary Rival scopes after turn handoffs, round
     await setupRules(alpha.page)
     await setupRules(alpha.page)
     await setupRules(alpha.page)
+    await alpha.page.getByLabel('FFA scoring profile').selectOption('balanced-v1')
     await alpha.page.getByLabel('Secondary strategy').selectOption('tactical')
     await setupBattlefield(alpha.page)
     await alpha.page.getByLabel('Guidance level').selectOption('fast')

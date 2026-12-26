@@ -1,3 +1,4 @@
+import { usesFfaV2 } from '../../rulesets/cauldronFFA3/ffaV2'
 import { t as tr } from '../../features/i18n/locale'
 import { useState } from 'react'
 import { AppIcon } from '../AppIcon'
@@ -288,8 +289,8 @@ function CauldronEndTurnReview({
       <section id={`turn-review-primary-${playerId}`} tabIndex={-1} className="panel turn-review-section turn-review-anchor">
         <div className="section-heading"><div><span className="eyebrow">{officialPrimary ? tr('11th edition Primary · FFA') : tr('Primary · Balance patch 2.1.2')}</span><h2>{primaryPreview.official?.missionName ?? tr('Score at the end of your turn')}</h2></div><strong>{primaryPreview.roundPrimary} {tr(" VP")}</strong></div>
         {officialPrimary && <>
-          <CurrentRivalPanel session={session} playerId={playerId} />
-          <p className="context-note">{tr("Command checks use control recorded when you left Command; in round 5 they use end-of-turn control. Opponent and enemy conditions use your Current Rival for this Battle Round. The score is saved now, once per condition.")}</p>
+          {!usesFfaV2(session) && <CurrentRivalPanel session={session} playerId={playerId} />}
+          <p className="context-note">{usesFfaV2(session) ? tr("Both opponents count. Command checks use end-of-turn control in round 5.") : tr("Command checks use control recorded when you left Command; in round 5 they use end-of-turn control. Opponent and enemy conditions use your Current Rival for this Battle Round. The score is saved now, once per condition.")}</p>
           <OfficialPrimaryInputs session={session} playerId={playerId} value={confirmations.officialPrimary ?? {}} onChange={(value) => setConfirmations((current) => ({ ...current, officialPrimary: value }))} />
         </>}
         {(primaryPreview.official?.conditions ?? [primaryPreview.neutralObjective, primaryPreview.twoObjectives, primaryPreview.operationalPlan]).map((condition) => <div className="primary-condition" key={condition.label}>

@@ -21,7 +21,7 @@ import {
   OFFICIAL_SECONDARY_BY_ID,
   OFFICIAL_PRIMARY_IDS,
   OFFICIAL_PRIMARY_MISSIONS,
-  BALANCED_OFFICIAL_PRIMARY_MISSIONS,
+  BALANCED_OFFICIAL_PRIMARY_MISSIONS, V2_MISSIONS, type OfficialPrimaryBalance,
   randomDeploymentZones,
   randomTurnPositions,
   type CauldronMode,
@@ -127,9 +127,13 @@ export default function BattleSetup() {
   const activePlayers = useMemo(() => mode === 'duel' ? players.slice(0, 2) : mode === 'ffa3' ? players.slice(0, 3) : players, [mode, players])
   const doubles = mode === 'doubles2v2'
   const officialPair = mode !== 'ffa3'
-  const rules = describeRules({ mode, primaryDeck, secondaryDeck })
+  const [profile, setProfile] = useState<OfficialPrimaryBalance>('balanced-v2')
+  const pairedFfa = mode === 'ffa3' && primaryDeck === 'chapter-approved-ffa' && secondaryDeck === 'chapter-approved'
+  const v2 = pairedFfa && profile === 'balanced-v2'
+  const selectedMissions = v2 ? V2_MISSIONS : profile === 'original' ? OFFICIAL_PRIMARY_MISSIONS : BALANCED_OFFICIAL_PRIMARY_MISSIONS
+  const rules = describeRules({ mode, primaryDeck, secondaryDeck, profile })
   const recommended = recommendedRules(mode)
-  const usingRecommended = primaryDeck === recommended.primaryDeck && secondaryDeck === recommended.secondaryDeck
+  const usingRecommended = (!pairedFfa || v2) && primaryDeck === recommended.primaryDeck && secondaryDeck === recommended.secondaryDeck
   const teamCaptainIndex = (team: number) => team === 0 ? 0 : 2
   const warlordOptions = (team: number) => activePlayers.slice(team * 2, team * 2 + 2).flatMap((player) => {
     const army = armies.find((entry) => entry.id === player.armyId)
@@ -179,6 +183,7 @@ export default function BattleSetup() {
         return current ? { ...player, armyId: current.id } : player
       })
       setPlayers([...commanders, ...DEFAULT_PLAYERS.slice(commanders.length).map((player, i) => ({ ...player, id: `rematch-extra-${i}` }))])
+      setProfile(next.input.officialPrimaryBalance ?? 'balanced-v2')
       setObjectiveLayout(next.input.objectiveLayout ?? 'classic-6'); setPrimaryDeck(next.input.primaryDeck ?? 'cauldron'); setSecondaryDeck(next.input.secondaryDeck ?? 'cauldron')
       setOfficialStrategy(next.input.officialSecondaryStrategy ?? 'tactical'); setDuelStrategies(Object.fromEntries([...next.input.players.map(p => [p.id, next.input.officialSecondaryStrategies?.[p.id] ?? next.input.officialSecondaryStrategy ?? 'tactical']), ...DEFAULT_PLAYERS.slice(next.input.players.length).map((_, i) => [`rematch-extra-${i}`, 'tactical'])])); setFixedSelections(Object.fromEntries([...next.input.players.map(p => [p.id, next.input.fixedSecondarySelections?.[p.id] ?? ['OFFICIAL_A_GRIEVOUS_BLOW', 'OFFICIAL_ENGAGE_ON_ALL_FRONTS']]), ...DEFAULT_PLAYERS.slice(next.input.players.length).map((_, i) => [`rematch-extra-${i}`, ['OFFICIAL_A_GRIEVOUS_BLOW', 'OFFICIAL_ENGAGE_ON_ALL_FRONTS']])]))
       setOfficialLayout(next.input.officialLayout ?? 1); setAttackerHomeZone(next.input.battlefieldAttackerHomeZone ?? 'A')
@@ -223,8 +228,19 @@ export default function BattleSetup() {
     setPlayers((current) => playersForMode(current, nextMode))
   }
 
+  function primaryPicker(player: PlayerDraft, index: number) {
+    return <div className="setup-primary-picker" key={player.id}>
+      <label>{playMode === 'shared' && player.name + ' · '}{tr("11th edition Primary")}<select value={player.officialPrimaryId} onChange={(event) => updatePlayer(index, 'officialPrimaryId', event.target.value as OfficialPrimaryId)}>
+        {OFFICIAL_PRIMARY_IDS.map((id) => <option key={id} value={id}>{OFFICIAL_PRIMARY_MISSIONS[id].name}</option>)}
+      </select></label>
+      {v2 && player.officialPrimaryId && <button type="button" onClick={() => setPlayers(current => current.map(other => ({ ...other, officialPrimaryId: player.officialPrimaryId })))}>{tr('Apply this Primary to all players')}</button>}
+      {player.officialPrimaryId && <InfoDisclosure label={tr("Selected Primary rules")}><p className="plan-description">{tr(selectedMissions[player.officialPrimaryId].description)} <a href={selectedMissions[player.officialPrimaryId].url} target="_blank" rel="noreferrer">{tr("Read original card")}</a></p><ul className="context-note">{selectedMissions[player.officialPrimaryId].rules.map((rule) => <li key={rule}>{tr(rule)}</li>)}</ul></InfoDisclosure>}
+    </div>
+  }
+
   function applyRecommended(nextMode: CauldronMode) {
     const defaults = recommendedRules(nextMode)
+    setProfile('balanced-v2')
     setPrimaryDeck(defaults.primaryDeck)
     setSecondaryDeck(defaults.secondaryDeck)
     setOfficialStrategy('tactical')
@@ -304,7 +320,7 @@ export default function BattleSetup() {
     setPresetMessage('')
     try {
       const owner = legacyOwner()
-      const session = createCauldronGame({ players: activePlayers, armies: armies.filter(army => activePlayers.some(p => p.armyId === army.id)), guidanceLevel: guidance, mode, doubles: doubles ? getDoublesSetup() : undefined, objectiveLayout, primaryDeck, secondaryDeck, officialSecondaryStrategy: officialStrategy, officialSecondaryStrategies: duelStrategies, fixedSecondarySelections: fixedSelections, officialLayout, battlefieldAttackerHomeZone: attackerHomeZone, officialPrimaryBalance: preset && primaryDeck === preset.input.primaryDeck ? preset.input.officialPrimaryBalance : undefined, ffaCpPolicy: preset && mode === preset.input.mode ? preset.input.ffaCpPolicy : undefined })
+      const session = createCauldronGame({ players: activePlayers, armies: armies.filter(army => activePlayers.some(p => p.armyId === army.id)), guidanceLevel: guidance, mode, doubles: doubles ? getDoublesSetup() : undefined, objectiveLayout, primaryDeck, secondaryDeck, officialSecondaryStrategy: officialStrategy, officialSecondaryStrategies: duelStrategies, fixedSecondarySelections: fixedSelections, officialLayout, battlefieldAttackerHomeZone: attackerHomeZone, officialPrimaryBalance: profile, ffaCpPolicy: preset && mode === preset.input.mode ? preset.input.ffaCpPolicy : undefined })
       session.setup.battleClock = clock
       if (reuseGeometry && presetCompatible && preset) { session.state.battlefield = preset.geometry; session.setup.battlefieldSourceId = preset.sourceId }
       const saved = rematchPreset(session, owner)
@@ -372,7 +388,7 @@ export default function BattleSetup() {
         doubles ? getDoublesSetup(sharedMode ? provisionalArmy : undefined) : undefined,
         !sharedMode,
         sharedMode ? undefined : clock,
-        preset ? { ffaCpPolicy: mode === preset.input.mode ? preset.input.ffaCpPolicy : undefined, officialPrimaryBalance: primaryDeck === preset.input.primaryDeck ? preset.input.officialPrimaryBalance : undefined, geometry: reuseGeometry && presetCompatible ? preset.geometry : undefined, sourceId: reuseGeometry && presetCompatible ? preset.sourceId : undefined } : undefined,
+        preset ? { ffaCpPolicy: mode === preset.input.mode ? preset.input.ffaCpPolicy : undefined, officialPrimaryBalance: profile, geometry: reuseGeometry && presetCompatible ? preset.geometry : undefined, sourceId: reuseGeometry && presetCompatible ? preset.sourceId : undefined } : pairedFfa ? { officialPrimaryBalance: profile } : undefined,
       )
       if (sharedMode) {
         const membership = await hostCurrentBattle(hostPlayerId, true)
@@ -437,7 +453,7 @@ export default function BattleSetup() {
           {([
             ['duel', 'Duel 1v1', '2 players', 'Head to head'],
             ['doubles2v2', 'Doubles 2v2', '4 players', 'Shared forces'],
-            ['ffa3', 'FFA 3', '3 players', 'Rotating Rival'],
+            ['ffa3', 'FFA 3', '3 players', 'Free for all'],
           ] as const).map(([format, title, size, detail]) => (
             <button type="button" key={format} aria-pressed={mode === format} onClick={() => changeMode(format)}>
               <FormatGlyph mode={format} />
@@ -458,10 +474,10 @@ export default function BattleSetup() {
           <p className="rules-source__description">{tr(rules.description)}</p>
           <dl className="rules-source__decks"><div><dt>{tr("Primary")}</dt><dd>{tr(rules.primary)}</dd></div><div><dt>{tr("Secondary")}</dt><dd>{tr(rules.secondary)}</dd></div></dl>
           <button type="button" className="rules-source__recommended" aria-pressed={usingRecommended} onClick={() => applyRecommended(mode)}>
-            <span aria-hidden="true">{usingRecommended ? '✓' : '↺'}</span><span><strong>{usingRecommended ? tr('Recommended preset selected') : tr('Use recommended preset')}</strong><small>{officialPair ? tr('Official missions · Tactical by default') : tr('Balanced FFA v1 · Tactical · 7 objectives')}</small></span>
+            <span aria-hidden="true">{usingRecommended ? '✓' : '↺'}</span><span><strong>{usingRecommended ? tr('Recommended preset selected') : tr('Use recommended preset')}</strong><small>{officialPair ? tr('Official missions · Tactical by default') : tr('Balanced FFA v2 · Tactical · 7 objectives')}</small></span>
           </button>
           <InfoDisclosure label={tr("Rules references & format notes")}>
-            <p className="context-note">{officialPair ? tr('Official identifies the selected mission format. Players confirm roster eligibility and physical conditions at the table.') : tr('FFA uses community Primary scoring, Rival targeting and Balanced CP. Selecting Chapter Approved cards does not make FFA an official format.')}</p>
+            <p className="context-note">{officialPair ? tr('Official identifies the selected mission format. Players confirm roster eligibility and physical conditions at the table.') : tr('FFA uses community Primary scoring and Balanced CP. Selecting Chapter Approved cards does not make FFA an official format.')}</p>
             <div className="rules-source__links"><a href={doubles ? 'https://assets.warhammer-community.com/eng_12-06_warhammer40000_doubles_event_companion-xyapytrwkz-9a6fljmnob.pdf' : 'https://assets.warhammer-community.com/eng_14-10_wh40k_event_companion-rdwnqprl4c-nj8oqogadv.pdf'} target="_blank" rel="noreferrer">{doubles ? tr('GW Doubles Event Companion v1.0') : tr('GW Event Companion v1.0')}</a><a href="https://www.warhammer-community.com/en-gb/downloads/warhammer-40000/" target="_blank" rel="noreferrer">{tr("GW downloads & updates")}</a></div>
           </InfoDisclosure>
         </section>
@@ -471,7 +487,7 @@ export default function BattleSetup() {
           <button type="button" onClick={() => { setPrimaryDeck('cauldron'); setSecondaryDeck('cauldron') }}>{tr("Use Cauldron preset")}</button>
           <div className="setup-custom-settings__fields">
             <label>{tr("Primary mode")}<select value={primaryDeck} onChange={(event) => changePrimary(event.target.value as PrimaryDeck)}>
-              {officialPair ? <option value="chapter-approved-duel">{tr("Chapter Approved Duel · official matrix")}</option> : <option value="chapter-approved-ffa">{tr("Balanced FFA v1 · community Primary")}</option>}
+              {officialPair ? <option value="chapter-approved-duel">{tr("Chapter Approved Duel · official matrix")}</option> : <option value="chapter-approved-ffa">{tr("Balanced FFA · community Primary")}</option>}
               <option value="cauldron">{tr("Cauldron · objectives + Operational Plan")}</option>
             </select></label>
             {primaryDeck !== 'chapter-approved-duel' && <label>{tr("Secondary deck")}<select value={secondaryDeck} onChange={(event) => setSecondaryDeck(event.target.value as SecondaryDeck)}>
@@ -482,9 +498,16 @@ export default function BattleSetup() {
         </details>}
         <div className="panel setup-primary-picker">
           <h3>{primaryDeck === 'cauldron' ? tr('Cauldron missions') : tr('Mission format')}</h3>
-          {mode === 'ffa3' && secondaryDeck === 'chapter-approved' && <RivalHelp />}
+          {pairedFfa && <label>{tr('FFA scoring profile')}<select value={profile} onChange={event => setProfile(event.target.value as OfficialPrimaryBalance)}>
+            <option value="balanced-v2">{tr('Balanced FFA v2 · Both opponents count')}</option>
+            <option value="balanced-v1">{tr('Balanced FFA v1 · Rotating Rival')}</option>
+            {profile === 'original' && <option value="original">{tr('Original')}</option>}
+          </select></label>}
+          {v2 && <p className="context-note">{tr('Choose one Primary per player for the battle. You can apply one mission to everyone. Both enemies count. Primary and Secondary each cap at 15 VP per round and 45 VP per battle.')}</p>}
+          {pairedFfa && playMode === 'shared' && activePlayers.map(primaryPicker)}
+          {!v2 && mode === 'ffa3' && secondaryDeck === 'chapter-approved' && <RivalHelp />}
           {mode === 'ffa3' && <p className="context-note" role="note"><strong>{tr("Balanced CP (FFA):")}</strong> {tr(" Every commander automatically receives +2 CP when each Battle Round starts. From Round 3, players tied for the lowest VP get +1 Underdog CP (no bonus if all scores are tied). No extra Core CP in individual Command phases. Manual +CP/−CP stays available for abilities and corrections.")}</p>}
-          {primaryDeck === 'chapter-approved-ffa' && <InfoDisclosure label={tr("How this Primary works")}><p className="context-note">{tr("Balanced FFA adaptation of five 11th edition mirror cards, with adjusted VP values. Each player freely selects a Primary below for the whole battle; it is not automatically assigned by Detachment. Primary uses your Current Rival for that Battle Round, including HOME, territory, comparisons and destroyed units. Secondary cards keep the Rival assigned when drawn. Rounds 1/3/5: A → B → C → A. Rounds 2/4: A → C → B → A. Primary scores up to 15 VP per round and 45 VP per battle. Operational Plans do not score.")}</p></InfoDisclosure>}
+          {!v2 && primaryDeck === 'chapter-approved-ffa' && <InfoDisclosure label={tr("How this Primary works")}><p className="context-note">{tr("Balanced FFA adaptation of five 11th edition mirror cards, with adjusted VP values. Each player freely selects a Primary below for the whole battle; it is not automatically assigned by Detachment. Primary uses your Current Rival for that Battle Round, including HOME, territory, comparisons and destroyed units. Secondary cards keep the Rival assigned when drawn. Rounds 1/3/5: A → B → C → A. Rounds 2/4: A → C → B → A. Primary scores up to 15 VP per round and 45 VP per battle. Operational Plans do not score.")}</p></InfoDisclosure>}
           {primaryDeck === 'chapter-approved-duel' && <InfoDisclosure label={tr("How this Primary works")}><p className="context-note">{tr("Official ")}{doubles ? tr('Doubles matrix: each force chooses one Force Disposition available to either army') : tr('1v1 matrix: each player chooses a Force Disposition available to their Detachment')}{tr(". Their row against the opponent’s choice determines their own Primary. Use one of three terrain layouts for that pairing. The physical battlefield decides control, actions and markers; confirm each condition at the correct scoring window. 45 Primary + 45 Secondary + 10 Battle Ready VP.")}</p></InfoDisclosure>}
           {primaryDeck === 'cauldron' && <p className="context-note">{tr("Objectives and Operational Plans use Cauldron community scoring. Assign a plan to each commander in the next step.")}</p>}
         </div>
@@ -495,7 +518,7 @@ export default function BattleSetup() {
             </select></label>
             <InfoDisclosure label={tr("Secondary strategy details")}><p className="context-note">{officialStrategy === 'fixed'
               ? tr('Fixed: choose two eligible cards for each player. They remain active throughout the battle and each can score up to 20 VP.')
-              : tr('Tactical: draw two cards at each own Command phase. There is no free general mulligan: once per battle New Orders replaces one card for 1 CP; specific When Drawn cards have their own replacement rules. At your turn end, discard active cards to gain 1 CP.')} {tr(" Secondary scores up to 15 VP per round and 45 VP per battle. ")}{duel ? tr('Duel uses the two-player card text.') : tr('FFA cards keep their assigned Secondary Rival. Enemy presence checks both other armies. Only your army’s kills against that assigned Rival score. Tactical is recommended; Fixed is experimental because target availability depends on the matchup.')}</p></InfoDisclosure>
+              : tr('Tactical: draw two cards at each own Command phase. There is no free general mulligan: once per battle New Orders replaces one card for 1 CP; specific When Drawn cards have their own replacement rules. At your turn end, discard active cards to gain 1 CP.')} {tr(" Secondary scores up to 15 VP per round and 45 VP per battle. ")}{duel ? tr('Duel uses the two-player card text.') : v2 ? tr('Only kills by your army count, in any turn.') : tr('FFA cards keep their assigned Secondary Rival. Enemy presence checks both other armies. Only your army’s kills against that assigned Rival score. Tactical is recommended; Fixed is experimental because target availability depends on the matchup.')}</p></InfoDisclosure>
         </section>}
         {playMode === 'shared' && <div className="panel setup-footer"><p>{tr("After creating your room, players join, choose their own rosters and dispositions. You can configure turn order and Doubles teams as host inside the lobby.")}</p></div>}
         </div>
@@ -556,10 +579,7 @@ export default function BattleSetup() {
                 return <p className="plan-description">{tr("Your Primary: ")}<strong>{mission.name}</strong> · <a href={mission.url} target="_blank" rel="noreferrer">{tr("Full card")}</a></p>
               })()}
             </> : primaryDeck === 'chapter-approved-ffa' && !duel ? <>
-              <label>{tr("11th edition Primary")}<select value={player.officialPrimaryId} onChange={(event) => updatePlayer(index, 'officialPrimaryId', event.target.value as OfficialPrimaryId)}>
-                {OFFICIAL_PRIMARY_IDS.map((id) => <option key={id} value={id}>{OFFICIAL_PRIMARY_MISSIONS[id].name}</option>)}
-              </select></label>
-              {player.officialPrimaryId && <InfoDisclosure label={tr("Selected Primary rules")}><p className="plan-description">{tr(BALANCED_OFFICIAL_PRIMARY_MISSIONS[player.officialPrimaryId].description)} <a href={BALANCED_OFFICIAL_PRIMARY_MISSIONS[player.officialPrimaryId].url} target="_blank" rel="noreferrer">{tr("Read original card")}</a></p><ul className="context-note">{BALANCED_OFFICIAL_PRIMARY_MISSIONS[player.officialPrimaryId].rules.map((rule) => <li key={rule}>{rule}</li>)}</ul></InfoDisclosure>}
+              {playMode === 'local' && primaryPicker(player, index)}
             </> : primaryDeck === 'cauldron' ? <><label>{tr("Operational Plan")}<select value={player.operationalPlanId} onChange={(event) => updatePlayer(index, 'operationalPlanId', event.target.value as OperationalPlanId)}>
               {OPERATIONAL_PLAN_IDS.map((planId) => <option key={planId} value={planId}>{OPERATIONAL_PLAN_DEFINITIONS[planId].name}</option>)}
             </select></label>

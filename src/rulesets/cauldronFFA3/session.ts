@@ -118,7 +118,9 @@ export function createCauldronGame(input: CauldronGameInput): BattleSession {
     objectiveLayout,
     primaryDeck: input.primaryDeck ?? 'cauldron',
     officialPrimaryBalance: input.primaryDeck === 'chapter-approved-ffa'
-      ? input.officialPrimaryBalance ?? FFA_PRIMARY_BALANCE_VERSION : undefined,
+      ? input.secondaryDeck === 'chapter-approved'
+        ? input.officialPrimaryBalance ?? 'balanced-v2'
+        : input.officialPrimaryBalance === 'balanced-v2' ? FFA_PRIMARY_BALANCE_VERSION : input.officialPrimaryBalance ?? FFA_PRIMARY_BALANCE_VERSION : undefined,
     secondaryDeck: input.secondaryDeck ?? 'cauldron',
     officialSecondaryStrategy: input.officialSecondaryStrategy ?? 'tactical',
     officialSecondaryStrategies: input.officialSecondaryStrategies,

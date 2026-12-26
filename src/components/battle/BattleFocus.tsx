@@ -1,3 +1,4 @@
+import { usesFfaV2 } from '../../rulesets/cauldronFFA3/ffaV2'
 import { t as tr, useLocale, type Locale } from '../../features/i18n/locale'
 import type { BattleSession } from '../../domain/battle/types'
 import { CAULDRON_RULESET_ID } from '../../rulesets/cauldronFFA3'
@@ -68,7 +69,9 @@ export function BattleFocus({ session, playerId, onObjectives, onCards, onReview
         </details>
 
         const scope = secondaryScope(session, playerId, card.cardId)
-        const cue = scope && definition.id === 'OFFICIAL_FORWARD_POSITION'
+        const cue = usesFfaV2(session) && definition.id === 'OFFICIAL_FORWARD_POSITION'
+          ? (locale === 'pl' ? 'Zajmij dowolny wrogi HOME lub CENTER i sąsiedni neutralny punkt' : 'Take any enemy HOME or CENTER and one adjacent neutral')
+          : scope && definition.id === 'OFFICIAL_FORWARD_POSITION'
           ? (locale === 'pl' ? 'Zajmij HOME rywala lub CENTER i wspólny znacznik' : 'Take the rival’s HOME or CENTER and the shared neutral objective')
           : CUES[definition.id][locale]
         const saved = active?.find(entry => entry.cardId === card.cardId)?.cardSpecificState

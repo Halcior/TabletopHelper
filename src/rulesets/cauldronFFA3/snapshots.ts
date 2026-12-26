@@ -1,3 +1,4 @@
+import { usesFfaV2 } from './ffaV2'
 import type { BattleEventInput, BattleSession, ObjectiveState } from '../../domain/battle/types'
 import { cauldronEvent, getCauldronEventData } from './events'
 import { getRivalMapping } from './rivalRotation'
@@ -14,7 +15,7 @@ export function captureRoundSnapshot(session: BattleSession, round: number): Cau
   return {
     round,
     objectiveStates: objectiveStates(session),
-    rivalPlayerIds: getRivalMapping(session, round),
+    rivalPlayerIds: usesFfaV2(session) ? {} : getRivalMapping(session, round),
   }
 }
 

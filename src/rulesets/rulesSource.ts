@@ -1,9 +1,9 @@
 import type { BattleSession } from '../domain/battle/types'
 import { CAULDRON_RULESET_ID, CAULDRON_RULESET_VERSION } from './cauldronFFA3/constants'
 import { getCauldronConfig } from './cauldronFFA3/sessionConfig'
-import type { CauldronMode, PrimaryDeck, SecondaryDeck } from './cauldronFFA3/types'
+import type { OfficialPrimaryBalance, CauldronMode, PrimaryDeck, SecondaryDeck } from './cauldronFFA3/types'
 
-type RulesSelection = { mode: CauldronMode; primaryDeck?: PrimaryDeck; secondaryDeck?: SecondaryDeck }
+type RulesSelection = { profile?: OfficialPrimaryBalance; mode: CauldronMode; primaryDeck?: PrimaryDeck; secondaryDeck?: SecondaryDeck }
 
 export type RulesPresentation = {
   source: 'official' | 'community'
@@ -18,7 +18,11 @@ export function recommendedRules(mode: CauldronMode): { primaryDeck: PrimaryDeck
   return { primaryDeck: mode === 'ffa3' ? 'chapter-approved-ffa' : 'chapter-approved-duel', secondaryDeck: 'chapter-approved' }
 }
 
-export function describeRules({ mode, primaryDeck = 'cauldron', secondaryDeck = 'cauldron' }: RulesSelection): RulesPresentation {
+export function describeRules({ mode, profile = 'balanced-v2', primaryDeck = 'cauldron', secondaryDeck = 'cauldron' }: RulesSelection): RulesPresentation {
+  if (mode === 'ffa3' && primaryDeck === 'chapter-approved-ffa' && secondaryDeck === 'chapter-approved' && profile === 'balanced-v2') {
+    return { source: 'community', title: 'Recommended House Format · FFA 3', primary: 'Balanced FFA v2', secondary: 'Chapter Approved · FFA v2',
+      description: 'Balanced FFA v2 · Both opponents count' }
+  }
   const official = mode !== 'ffa3' && primaryDeck === 'chapter-approved-duel' && secondaryDeck === 'chapter-approved'
   const primary = primaryDeck === 'chapter-approved-duel' ? 'Chapter Approved · Force Disposition matrix'
     : primaryDeck === 'chapter-approved-ffa' ? 'Balanced FFA v1 · house adaptation' : `Cauldron v${CAULDRON_RULESET_VERSION} · Operational Plans`
@@ -48,10 +52,11 @@ export function rulesForSession(session: BattleSession): RulesPresentation {
   const config = getCauldronConfig(session)
   const presentation = describeRules({
     mode: session.setup.doubles ? 'doubles2v2' : config.mode ?? (session.setup.players.length === 2 ? 'duel' : 'ffa3'),
+    profile: config.officialPrimaryBalance ?? 'original',
     primaryDeck: config.primaryDeck,
     secondaryDeck: config.secondaryDeck,
   })
-  if (config.primaryDeck === 'chapter-approved-ffa' && config.officialPrimaryBalance !== 'balanced-v1') {
+  if (config.primaryDeck === 'chapter-approved-ffa' && (!config.officialPrimaryBalance || config.officialPrimaryBalance === 'original')) {
     return { ...presentation, title: 'Community FFA 3 · original profile', primary: '11th edition FFA · original house profile' }
   }
   return presentation

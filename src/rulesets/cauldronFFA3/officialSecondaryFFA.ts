@@ -1,3 +1,4 @@
+import { usesFfaV2, temptingTargets } from './ffaV2'
 import { buildBattleChronicle } from '../../domain/battle/chronicle'
 import { quickCorrectionOutcomes } from '../../domain/battle/correctionGuard'
 import type { UnitDefinition } from '../../domain/army/types'
@@ -36,6 +37,7 @@ export function officialPairwiseNeutral(session: BattleSession, playerId: string
 }
 
 export function officialTemptingTargets(session: BattleSession, playerId: string): string[] {
+  if (usesFfaV2(session)) return temptingTargets(session, playerId)
   const rivalId = getOfficialSecondaryRival(session, playerId, 'OFFICIAL_A_TEMPTING_TARGET')
   if (!isOfficialFfa(session)) return session.setup.objectives.filter((objective) => objective.type === 'neutral').map((objective) => objective.id)
   return [officialPairwiseNeutral(session, playerId, rivalId), session.state.objectives.CENTER ? 'CENTER' : undefined]
@@ -75,17 +77,18 @@ export function officialKillLedger(session: BattleSession): OfficialKill[] {
 }
 
 export function officialRivalKills(session: BattleSession, playerId: string, cardId: OfficialSecondaryId, thisTurn = true): OfficialKill[] {
-  const rivalId = getOfficialSecondaryRival(session, playerId, cardId)
-  return officialKillLedger(session).filter((kill) => kill.killerPlayerId === playerId && kill.targetPlayerId === rivalId
+  const rivalId = usesFfaV2(session) ? undefined : getOfficialSecondaryRival(session, playerId, cardId)
+  return officialKillLedger(session).filter((kill) => kill.killerPlayerId === playerId && (rivalId ? kill.targetPlayerId === rivalId : kill.targetPlayerId !== playerId)
     && (!thisTurn || (kill.round === session.state.round && kill.turnPlayerId === session.state.activePlayerId)))
 }
 
 export function officialFfaAwards(session: BattleSession, playerId: string, cardId: OfficialSecondaryId, input: OfficialSecondaryConfirmation): number[] {
   const card = getSecondaryState(session)[playerId]?.active.find((entry) => entry.cardId === cardId)
   if (!card) return []
-  const rivalId = getOfficialSecondaryRival(session, playerId, cardId)
+  const rivalId = usesFfaV2(session) ? undefined : getOfficialSecondaryRival(session, playerId, cardId)
   if (input.secondaryRivalPlayerId && input.secondaryRivalPlayerId !== rivalId) return []
   const enemies = session.setup.players.filter((player) => player.id !== playerId)
+  const targets = rivalId ? [rivalId] : enemies.map(p => p.id)
   const specific = card.cardSpecificState
   const fixed = secondaryStrategyFor(session, playerId) === 'fixed'
   const controlled = (id?: string) => Boolean(id && session.state.objectives[id]?.controllerPlayerId === playerId)
@@ -93,27 +96,28 @@ export function officialFfaAwards(session: BattleSession, playerId: string, card
   const kills = () => officialRivalKills(session, playerId, cardId)
   switch (cardId) {
     case 'OFFICIAL_A_GRIEVOUS_BLOW': {
-      const count = kills().filter((kill) => kill.unitDestroyed && (getUnitDefinition(session, rivalId, kill.unitId)?.startingModels ?? 0) >= 13).length
+      const count = kills().filter((kill) => kill.unitDestroyed && (getUnitDefinition(session, kill.targetPlayerId, kill.unitId)?.startingModels ?? 0) >= 13).length
       return awards(fixed ? count * 4 : count ? 5 : 0)
     }
     case 'OFFICIAL_BRING_IT_DOWN': {
-      const count = kills().reduce((total, kill) => total + ((getUnitDefinition(session, rivalId, kill.unitId)?.stats?.wounds ?? 0) >= 10 ? kill.modelsDestroyed : 0), 0)
+      const count = kills().reduce((total, kill) => total + ((getUnitDefinition(session, kill.targetPlayerId, kill.unitId)?.stats?.wounds ?? 0) >= 10 ? kill.modelsDestroyed : 0), 0)
       return awards(fixed ? count * 4 : count ? 5 : 0)
     }
     case 'OFFICIAL_ASSASSINATION': {
-      const characters = officialPlayerUnits(session, rivalId).filter((unit) => officialHasTrait(unit, 'CHARACTER'))
-      const characterKills = kills().filter((kill) => characters.some((unit) => unit.id === kill.unitId))
-      if (fixed) return awards(characterKills.reduce((total, kill) => total + kill.modelsDestroyed * (3 + ((getUnitDefinition(session, rivalId, kill.unitId)?.stats?.wounds ?? 0) >= 4 ? 1 : 0)), 0))
+      const characters = targets.flatMap(id => officialPlayerUnits(session, id)
+        .filter(unit => officialHasTrait(unit, 'CHARACTER')).map(unit => ({ id, unit })))
+      const characterKills = kills().filter(kill => characters.some(({ id, unit }) => id === kill.targetPlayerId && unit.id === kill.unitId))
+      if (fixed) return awards(characterKills.reduce((total, kill) => total + kill.modelsDestroyed * (3 + ((getUnitDefinition(session, kill.targetPlayerId, kill.unitId)?.stats?.wounds ?? 0) >= 4 ? 1 : 0)), 0))
       const allKills = officialRivalKills(session, playerId, cardId, false)
-      const allByOwner = characters.length > 0 && characters.every((unit) => session.state.players[rivalId].units[unit.id]?.destroyed
-        && allKills.filter((kill) => kill.unitId === unit.id).reduce((count, kill) => count + kill.modelsDestroyed, 0) >= unit.startingModels)
+      const allByOwner = characters.length > 0 && characters.every(({ id, unit }) => session.state.players[id].units[unit.id]?.destroyed
+        && allKills.filter((kill) => kill.targetPlayerId === id && kill.unitId === unit.id).reduce((count, kill) => count + kill.modelsDestroyed, 0) >= unit.startingModels)
       return characterKills.length || allByOwner ? [5] : []
     }
     case 'OFFICIAL_NO_PRISONERS': return awards(kills().filter((kill) => kill.unitDestroyed).length * 2)
-    case 'OFFICIAL_OVERWHELMING_FORCE': return awards(kills().filter((kill) => kill.unitDestroyed && input.overwhelmingForceUnitIds?.includes(kill.unitId)).length * 3)
+    case 'OFFICIAL_OVERWHELMING_FORCE': return awards(kills().filter((kill) => kill.unitDestroyed && input.overwhelmingForceUnitIds?.includes(rivalId ? kill.unitId : kill.eventId)).length * 3)
     case 'OFFICIAL_A_TEMPTING_TARGET': return controlled(specific?.officialTargetObjectiveId ?? specific?.lastConfirmation) ? [5] : []
     case 'OFFICIAL_FORWARD_POSITION': {
-      return controlled(officialHomeId(session, rivalId)) || (controlled(officialPairwiseNeutral(session, playerId, rivalId)) && controlled('CENTER')) ? [5] : []
+      return targets.some(id => controlled(officialHomeId(session, id)) || (controlled(officialPairwiseNeutral(session, playerId, id)) && controlled('CENTER'))) ? [5] : []
     }
     case 'OFFICIAL_SECURE_NO_MANS_LAND': return officialNmlObjectives(session).filter(controlled).length >= 2 ? [5] : []
     case 'OFFICIAL_BEACON': {

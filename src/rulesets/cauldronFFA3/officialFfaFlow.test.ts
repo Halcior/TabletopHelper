@@ -17,11 +17,11 @@ import { advanceCauldronPhase, createCauldronGame, isCauldronEndOfRound } from '
 import type { OfficialSecondaryId } from './secondaryTypes'
 import type { OfficialPrimaryId } from './types'
 
-it('completes five rounds of FFA 3 + 11th Primary + Tactical with caps, Rival rotation and saved-state replay', () => {
+it.each(['balanced-v1', 'balanced-v2'] as const)('completes five rounds with caps and saved-state replay (%s)', (profile) => {
   const armies = ['a', 'b', 'c'].map((id) => testArmy(`army-${id}`))
   const missions: OfficialPrimaryId[] = ['battlefield-dominance', 'meatgrinder', 'outmanoeuvre']
   let session = createCauldronGame({
-    gameId: 'official-ffa-flow', guidanceLevel: 'fast', armies,
+    gameId: 'official-ffa-flow', officialPrimaryBalance: profile, guidanceLevel: 'fast', armies,
     primaryDeck: 'chapter-approved-ffa', objectiveLayout: 'expanded-7',
     secondaryDeck: 'chapter-approved', officialSecondaryStrategy: 'tactical',
     secondaryDeckOrders: Object.fromEntries(['p-a', 'p-b', 'p-c'].map((id) => [id, OFFICIAL_SECONDARY_IDS])),
@@ -51,7 +51,7 @@ it('completes five rounds of FFA 3 + 11th Primary + Tactical with caps, Rival ro
         officialPrimary: { rivalPlayerId, enemyUnitsDestroyedThisTurn: 2, friendlyUnitsDestroyedSinceLastTurn: 1 },
       }))
       const primary = getPrimaryTurnCommit(session, playerId)!
-      expect(primary.review.official?.rivalPlayerId).toBe(rivalPlayerId)
+      expect(primary.review.official?.rivalPlayerId).toBe(profile === 'balanced-v1' ? rivalPlayerId : undefined)
       expect(primary.pointsAwarded).toBeLessThanOrEqual(15)
       expect(createPrimaryTurnCommitEvents(session, playerId)).toEqual([])
 
@@ -93,7 +93,7 @@ it('completes five rounds of FFA 3 + 11th Primary + Tactical with caps, Rival ro
   expect(session.state.status).toBe('completed')
   expect(session.state.players['p-a'].score.primary).toBe(45)
   expect(session.state.players['p-b'].score.primary).toBe(45)
-  expect(session.state.players['p-c'].score.primary).toBe(30)
+  expect(session.state.players['p-c'].score.primary).toBe(profile === 'balanced-v1' ? 30 : 25)
   expect(getCauldronEventData(session, 'PRIMARY_TURN_COMMITTED')).toHaveLength(15)
   expect(getCauldronEventData(session, 'WYNISZCZENIE_COMMITTED')).toHaveLength(0)
   for (const playerId of session.state.turnOrder) {

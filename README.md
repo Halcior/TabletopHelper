@@ -7,7 +7,7 @@ Current capabilities:
 - import real New Recruit JSON into an internal army model;
 - preview and persist imported armies locally;
 - configure official Chapter Approved Duel 1v1 or GW Doubles 2v2 by default, or a clearly labelled Community FFA 3, with saved armies, deployment zones and fixed turn order;
-- track automatic Rival rotation, snapshots, phases, turns, rounds, CP, objectives, attributed casualties, wounds, abilities, and an event log;
+- track legacy Rival rotation, snapshots, phases, turns, rounds, CP, objectives, attributed casualties, wounds, abilities, and an event log;
 - manage all 15 Cauldron Secondaries and Mission Actions, including automatic Sabotaż evaluation;
 - select the existing Cauldron Secondary deck or the 18 Chapter Approved 2026–27 Secondary cards at battle setup, in Duel or FFA;
 - reveal newly drawn Secondaries, use the free mulligan, and automatically commit Primary/Secondary scoring;
@@ -29,7 +29,7 @@ The reference-driven visual implementation, before/after screenshots and origina
 
 ## Rules Source and setup defaults
 
-New Duel games use Chapter Approved Primary and Secondary. New Doubles games use GW Doubles v1.0 with the Chapter Approved matrix and shared team decks. FFA defaults to **Recommended House Format**, with Balanced FFA v1, Tactical Secondary and seven objectives; it is always labelled **Community format**. The **Custom / Homebrew settings** disclosure retains Cauldron and mixed-deck options for Duel/FFA. Existing saves keep their original decks, scoring and CP economy; source labels are derived from their saved configuration.
+New Duel games use Chapter Approved Primary and Secondary. New Doubles games use GW Doubles v1.0 with the Chapter Approved matrix and shared team decks. FFA defaults to **Recommended House Format**, with Balanced FFA v2, Tactical Secondary and seven objectives; it is always labelled **Community format**. The **Custom / Homebrew settings** disclosure retains Cauldron and mixed-deck options for Duel/FFA. Existing saves keep their original decks, scoring and CP economy; source labels are derived from their saved configuration.
 
 See [product polish notes, file map, validation and screenshots](docs/product-polish/README.md) and the [pinned rules audit](docs/11th-edition-rules-audit-2026-10-15.md).
 
@@ -61,11 +61,25 @@ The files in `test-data/` are immutable external New Recruit fixtures.
 
 The deck selector applies only to Secondary Missions. Primary, Operational Plans, phases, objectives, and Rival rotation still use the configured Cauldron battle mode. Existing saved battles without a deck selection continue using the original 15-card Cauldron deck.
 
-Tactical uses a separate shuffled 18-card deck for each player. Players draw two cards in each own Command phase, even if they still hold cards. New FFA battles draw the first two when each commander actually starts their first turn, so when-drawn choices happen before play continues and a Rival whose turn has already passed cannot be scored retroactively. Legacy setup hands are retained without a duplicate first-turn draw. Card-specific when-drawn replacements, once-per-battle New Orders (1 CP), and end-of-turn discards (one or more cards for 1 CP total) are available on the Secondary panel. Fixed allows each player to select two of the four eligible cards in setup. The app applies the 15 VP per round, 45 VP per battle, and 20 VP per Fixed card limits.
+Tactical uses a separate shuffled 18-card deck for each player. Players draw two cards in each own Command phase, even if they still hold cards. New FFA battles draw the first two when each commander actually starts their first turn, so when-drawn choices happen before play continues and earlier turns cannot be scored retroactively. Legacy setup hands are retained without a duplicate first-turn draw. Card-specific when-drawn replacements, once-per-battle New Orders (1 CP), and end-of-turn discards (one or more cards for 1 CP total) are available on the Secondary panel. Fixed allows each player to select two of the four eligible cards in setup. The app applies the 15 VP per round, 45 VP per battle, and 20 VP per Fixed card limits.
 
 The card panel shows conditions and timing from the [Chapter Approved 2026–27 Secondary Missions](https://gdmissions.app/11th/secondary-missions). Players confirm physical positions, destroyed models, and eligible units at the table. Cleanse and Plunder starts are recorded in the Shooting phase, then confirmed at end of turn. Each eligible commander scores or acknowledges their own cards before turn progression; in a shared room this can happen from their own phone during another commander's turn.
 
 Chapter Approved uses roster selectors in both Duel and FFA: Cleanse and Plunder choose an acting unit from that commander's own army, with destroyed, reserve and Battle-shocked units excluded. Cleanse also selects its non-HOME objective from the battlefield list. Beacon selects and saves a unit's stable roster ID, displaying its name. Plunder's terrain name is entered at the table because terrain areas are not stored in the app.
+
+### Balanced FFA v2 (default for paired Chapter Approved decks)
+
+Each player freely chooses one of five missions for the whole battle. Use **Apply this Primary to all players** for a common scenario. The Duel matrix has two candidate columns per player in a three-way game. The diagonal missions keep each player's choice independent of seating and of which opponent they attack.
+
+* Battlefield Dominance requires a strict lead over both opponents separately for the early bonus.
+* Meatgrinder counts your kills this turn against losses to both armies since your previous turn. Confirm counts at the table. Either enemy HOME grants 3 VP once from R2.
+* Gather Intel accepts a marker on either enemy HOME for the single final 5 VP bonus.
+* Sabotage awards 4 VP per action and 2 VP once per turn for enemy territory.
+* Outmanoeuvre gives 3/5/5/6/6 VP per objective other than your own HOME, plus 5 VP once for holding either enemy HOME. Existing scoring windows and 15/45 caps apply.
+
+Elimination cards credit only the owner's kills in any turn. Beacon, Burden of Trust and Defend Stronghold check after the next seat in turn order, wrapping across rounds, with a final turn fallback. Display of Might scores 2 on your turn or 5 after the next seat. Behind Enemy Lines accepts either deployment. Forward Position accepts either enemy HOME or CENTER plus either adjacent neutral. A Tempting Target locks one random objective from CENTER and those two neutrals in the draw event.
+
+### Legacy Secondary rules (v1 and mixed decks)
 
 FFA uses the Secondary Balance Patch: a card targeting an opponent or scoring at an opponent's turn end stores `secondaryRivalPlayerId` when drawn (including Fixed selections). That assigned Rival stays with the card through round rotation until scoring/discard/replacement. Legacy cards without the field fall back to Current Rival. Rival-independent cards have no Target Rival label. Duel follows the two-player card text directly.
 
@@ -75,11 +89,11 @@ New Chapter Approved FFA games use A/B/C-HOME, AB/AC/BC-NEUTRAL and CENTER. Temp
 
 NML is the battlefield outside **all** deployment zones. Fixed Territories A/B/C are a separate layer and may overlap NML. Territory boundaries count as inside. Outflank and Beacon's 5 VP require a unit **wholly outside** its own Territory; Plunder requires the **entire terrain footprint** wholly outside, confirmed at action start. Beacon/Tempting choices are saved and locked; Burden saves one guard per controlled objective at draw/start of own turn, then checks those units and continued control. Tactical is the recommended/default Chapter Approved strategy in FFA; Fixed remains experimental due to matchup dependency.
 
-## 11th edition Primary FFA with Tactical Secondary
+## Legacy FFA v1 Primary with Tactical Secondary
 
 For a three-player game, select **FFA 3**, **11th edition FFA** Primary, **Chapter Approved 2026–27** Secondary, **Tactical**, and **7 objectives**. Each player freely selects one of the five Primary mirror cards for the whole battle. The choice is not assigned or restricted by the imported army's Detachment. This is a house adaptation; the official 5×5 Force Disposition matrix is available only in Duel 1v1.
 
-New FFA Primary games use the **Balanced FFA v1** point values below. This changes VP amounts only, retaining each mission's tasks and scoring windows. Setup and the battle panel show the adjusted rules; links open the original cards.
+Legacy FFA games with this profile use the **Balanced FFA v1** point values below. This changes VP amounts only, retaining each mission's tasks and scoring windows. Setup and the battle panel show the adjusted rules; links open the original cards.
 
 | Primary | Original → Balanced FFA v1 |
 | --- | --- |
@@ -100,4 +114,4 @@ Primary uses **Current Rival**, rotating by Battle Round. A new Rival-dependent 
 
 Battlefield Dominance compares objective control only with the current Rival. Meatgrinder and Outmanoeuvre use only that Rival's HOME for their enemy HOME condition. Meatgrinder's manual counts include that Rival's units destroyed this turn and your losses caused by that same Rival since your previous turn. Sabotage's territory bonus applies only in current Rival territory; HOME territory follows deployment zones and other physical territory is confirmed at the table. Gather Intel keeps all operation markers, but its final enemy HOME bonus checks the **round 5 Rival's HOME**, regardless of when the marker was placed. General objective/action conditions still apply to any eligible objective other than your own HOME.
 
-Primary keeps its existing card timings, Command snapshots, final-turn checks, 15 VP per round / 45 VP per battle caps, and one commit per own turn. Cauldron Operational Plans do not add VP. Each commander reviews eligible Tactical cards before advancing the turn. Saved scores remain recorded; create a new battle to play Balanced FFA v1 from the start.
+Primary keeps its existing card timings, Command snapshots, final-turn checks, 15 VP per round / 45 VP per battle caps, and one commit per own turn. Cauldron Operational Plans do not add VP. Each commander reviews eligible Tactical cards before advancing the turn. Saved scores remain recorded; select the v1 profile during setup to play with Rival rotation.

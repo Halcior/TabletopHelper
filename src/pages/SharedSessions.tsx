@@ -274,10 +274,10 @@ export default function SharedSessions() {
       </div>
       {secondaryConfig && <InfoDisclosure label={tr("Room rules")}><p className="context-note" aria-label={tr("Secondary deck selected for this room")}>{tr("Secondary deck: ")}{secondaryConfig.secondaryDeck === 'chapter-approved'
         ? tr(`Chapter Approved 2026–27 · ${secondaryConfig.primaryDeck === 'chapter-approved-duel' ? 'each player chooses Fixed or Tactical' : secondaryConfig.officialSecondaryStrategy === 'fixed' ? 'Fixed' : 'Tactical'}`, "Chapter Approved 2026–27 · {0}")
-        : tr('Cauldron')}. {secondaryConfig.mode === 'ffa3' && secondaryConfig.secondaryDeck === 'chapter-approved' ? tr('FFA cards retain their assigned Secondary Rival; enemy presence checks both opponents.') : ''}</p></InfoDisclosure>}
+        : tr('Cauldron')}. {secondaryConfig.mode === 'ffa3' && secondaryConfig.secondaryDeck === 'chapter-approved' ? secondaryConfig.officialPrimaryBalance === 'balanced-v2' ? tr('Balanced FFA v2 · Both opponents count') : tr('FFA cards retain their assigned Secondary Rival; enemy presence checks both opponents.') : ''}</p></InfoDisclosure>}
 
       <div className="shared-lobby__content">
-        {secondaryConfig?.mode === 'ffa3' && secondaryConfig.secondaryDeck === 'chapter-approved' && <RivalHelp />}
+        {secondaryConfig?.mode === 'ffa3' && secondaryConfig.secondaryDeck === 'chapter-approved' && secondaryConfig.officialPrimaryBalance !== 'balanced-v2' && <RivalHelp />}
         <div className="shared-lobby__seats" aria-label={tr("Player seats")}>
           {lobbyPlayerIds.map((playerId, index) => {
             const player = lobbySession?.state.players[playerId]

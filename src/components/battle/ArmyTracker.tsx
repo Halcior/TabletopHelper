@@ -1,3 +1,4 @@
+import { usesFfaV2 } from '../../rulesets/cauldronFFA3/ffaV2'
 import { t as tr } from '../../features/i18n/locale'
 import { Link } from 'react-router-dom'
 import { ArmyBanner, UnitPortrait } from '../../features/factionVisuals/components'
@@ -257,7 +258,7 @@ export function ArmyTracker({
   useEffect(() => {
     setQuickAccessByPlayer(Object.fromEntries(session.setup.players.map((player) => [player.id, quickAccessUnitIds(session, player.id)])))
   }, [session.setup.gameId])
-  const rivalPlayerId = session.setup.rulesetId === CAULDRON_RULESET_ID
+  const rivalPlayerId = !usesFfaV2(session) && session.setup.rulesetId === CAULDRON_RULESET_ID
     ? getCurrentRivalPlayerId(session, session.state.activePlayerId)
     : null
   const requestedHasArmy = Boolean(preferredPlayerId && armyPlayers.some(({ player }) => player.id === preferredPlayerId))
