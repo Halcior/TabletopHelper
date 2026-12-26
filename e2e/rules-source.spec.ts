@@ -23,8 +23,8 @@ test('recommended formats are explicit, house settings stay collapsed and custom
 
     await page.getByRole('button', { name: /FFA 3/ }).click()
     await expect(source).toContainText('Community format')
-    await expect(source).toContainText('This is not an official GW format')
-    await expect(source).toContainText('Balanced FFA v1')
+    await expect(source).toContainText('Balanced FFA v2 · Both opponents count')
+    await expect(page.getByLabel('FFA scoring profile')).toHaveValue('balanced-v2')
     await expect(source).not.toContainText('Official format')
     await screenshot(page, 'setup-ffa-mobile', true)
 

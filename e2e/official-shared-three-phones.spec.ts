@@ -36,7 +36,8 @@ test('independent Primary and Chapter Approved Secondary synchronize on three ph
     await dismissSecondaryReveal(alpha.page)
     for (const page of [alpha.page, bravo.page, charlie.page]) {
       await expect(page.locator('.ruleset-label')).toContainText(['Recommended House Format · FFA 3', 'Chapter Approved · Fixed', /Primary FFA/])
-      await expect(page.locator('.official-secondary-panel').first()).toContainText('FFA balance patch')
+      await expect(page.locator('.official-secondary-panel').first()).toContainText('Only kills by your army count, in any turn.')
+      await expect(page.locator('.current-rival, .secondary-scope, .battle-rival')).toHaveCount(0)
     }
     await expect(alpha.page.locator('.official-primary-panel h2').first()).toHaveText('Battlefield Dominance')
     await expect(bravo.page.locator('.official-primary-panel h2').first()).toHaveText('Meatgrinder')
@@ -53,7 +54,7 @@ test('independent Primary and Chapter Approved Secondary synchronize on three ph
     await expect(alpha.page.getByRole('heading', { name: 'End Turn Review' })).toBeVisible()
     await expect(alpha.page.getByText('Secondary review pending')).toBeVisible()
     await alpha.page.getByRole('button', { name: /Finished reviewing Player I’s turn/ }).click()
-    await charlie.page.getByRole('button', { name: /Finished reviewing Player I’s turn/ }).click()
+    await expect(charlie.page.getByRole('button', { name: /Finished reviewing Player I’s turn/ })).toHaveCount(0)
     await expect(alpha.page.getByText('Secondary review pending')).toBeHidden()
     await alpha.page.getByRole('button', { name: 'Apply Primary scoring' }).click()
     await expect(alpha.page.getByRole('button', { name: /End turn/ })).toBeEnabled()

@@ -22,7 +22,7 @@ test('PL/EN persists and Table Mode stays public, responsive and read-only', asy
     const { OFFICIAL_SECONDARY_IDS } = await import('/src/rulesets/cauldronFFA3/officialSecondaryDefinitions.ts')
     const first = ['OFFICIAL_ASSASSINATION', 'OFFICIAL_NO_PRISONERS']
     const order = [...first, ...OFFICIAL_SECONDARY_IDS.filter(id => !first.includes(id))]
-    let session = createCauldronGame({ gameId: 'presentation-test', guidanceLevel: 'fast', primaryDeck: 'chapter-approved-ffa', secondaryDeck: 'chapter-approved', armies,
+    let session = createCauldronGame({ gameId: 'presentation-test', officialPrimaryBalance: 'balanced-v1', guidanceLevel: 'fast', primaryDeck: 'chapter-approved-ffa', secondaryDeck: 'chapter-approved', armies,
       secondaryDeckOrders: Object.fromEntries(['p0', 'p1', 'p2'].map(id => [id, order])),
       players: armies.map((army, i) => ({ id: `p${i}`, name: ['Bartek', 'Karolina', 'Michał'][i], armyId: army.id, deploymentZone: 'ABC'[i], turnPosition: i + 1, operationalPlanId: 'WYNISZCZENIE', officialPrimaryId: ['battlefield-dominance', 'meatgrinder', 'outmanoeuvre'][i] })),
     })
