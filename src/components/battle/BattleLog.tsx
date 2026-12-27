@@ -41,10 +41,18 @@ function eventTitle(entry: ReturnType<typeof buildBattleChronicle>[number]): str
 }
 
 function eventIcon(entry: ReturnType<typeof buildBattleChronicle>[number]): AppIconName {
+  switch(entry.event.type) {
+    case 'CP_SPENT': return 'cards'
+    case 'CP_GAINED': return 'host'
+    case 'ABILITY_USED': return 'book'
+    case 'ROUND_STARTED': return 'replay'
+    case 'PHASE_CHANGED': return 'next'
+  }
   switch (eventKind(entry)) {
-    case 'elimination': case 'casualties': return 'eliminate'
+    case 'elimination': return 'eliminate'
+    case 'casualties': return 'army'
     case 'damage': return 'target'
-    case 'recovery': return 'army'
+    case 'recovery': return 'undo'
     default: return ICONS[entry.category]
   }
 }

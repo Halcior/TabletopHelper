@@ -1,3 +1,4 @@
+import { PlayerFactionMarks } from '../../features/factionVisuals/components'
 import { t as tr } from '../../features/i18n/locale'
 import { Link } from 'react-router-dom'
 import { doublesForceForPlayer } from '../../domain/battle/doubles'
@@ -69,7 +70,7 @@ export function BattleSummary({
         key={player.id}
       >
         <span>{completed ? tr(`#${competitionRank(totals, index)}`, "#{0}") : tr('Current')}</span>
-        <div><strong>{name}</strong><small>{detail}</small></div>
+        <div><PlayerFactionMarks session={session} playerId={player.id}/><strong>{name}</strong><small>{detail}</small></div>
         <strong className="battle-summary__total">{total}<small> {tr(" VP")}</small></strong>
         <div className="battle-summary__breakdown">
           <span>{tr("Primary ")}<strong>{player.score.primary}</strong></span>

@@ -1,3 +1,4 @@
+import { useVisualPreferences } from './preferences'
 import type { CSSProperties } from 'react'
 
 /**
@@ -80,7 +81,8 @@ export const factionEmblemCells: Readonly<Record<string, number>> = Object.fromE
 export function FactionSigil({themeId,className}:{themeId:string;className?:string}){
  const paths=factionSigilPaths[themeId]??factionSigilPaths.neutral
  const index=factionEmblemCells[themeId]
- const decorated=index!==undefined
+ const performance=useVisualPreferences(s=>s.preferences.mode==='performance')
+ const decorated=index!==undefined&&!performance
  const fallback=<svg className="faction-sigil__vector" viewBox="0 0 32 32" fill="none"
    stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
    <path className="faction-sigil__outline" d={paths[0]}/>

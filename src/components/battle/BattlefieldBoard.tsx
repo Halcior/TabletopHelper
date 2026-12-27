@@ -1,3 +1,5 @@
+import { armyForPlayer, themeStyle } from '../../features/factionVisuals/themes'
+import { resolveTheme, useVisualPreferences } from '../../features/factionVisuals/preferences'
 import { battleHighlights } from '../../domain/battlefield/highlights'
 import { TacticalUnits } from './TacticalUnits'
 import { t as tr } from '../../features/i18n/locale'
@@ -59,6 +61,10 @@ export function BattlefieldBoard({
   const [showFootprints, setShowFootprints] = useState(true)
   const [layers, setLayers] = useState(DEFAULT_TERRAIN_LAYERS)
   const [editingFootprintId, setEditingFootprintId] = useState(() => session.setup.objectives[0]?.id ?? '')
+  const visuals=useVisualPreferences(s=>s.preferences)
+  // Table reminder only. Uncontrolled objectives remain uncontrolled in the rules.
+  const [disputed,setDisputed]=useState<Record<string,boolean>>({})
+  useEffect(()=>setDisputed({}),[session.setup.gameId])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [draft, setDraft] = useState<BattlefieldGeometry | null>(null)
   const [error, setError] = useState('')
@@ -206,6 +212,7 @@ export function BattlefieldBoard({
   function changeController(playerId: string | null) {
     if (readOnly || !selectedId || replay || draft || session.state.status !== 'active')
       return
+    setDisputed(current=>({...current,[selectedId]:false}))
     dispatch({
       type: 'OBJECTIVE_CONTROL_CHANGED',
       payload: { objectiveId: selectedId, controllerPlayerId: playerId },
@@ -470,9 +477,10 @@ export function BattlefieldBoard({
                 title={`${id} · ${controllerName(id)}`}
                 data-objective-id={id}
                 data-controller-id={controller ?? 'none'}
+                data-disputed={!controller && !replay && disputed[id] || undefined}
                 data-board-x={savedPoint.x}
                 data-board-y={savedPoint.y}
-                style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }}
+                style={{ ...(controller ? themeStyle(resolveTheme(armyForPlayer(session,controller),visuals)) : {}),left: `${point.x * 100}%`, top: `${point.y * 100}%` }}
                 aria-label={tr(`Objective ${id} · ${controllerName(id)}${draft ? ' · drag to move' : ''}`, "Objective {0} · {1}{2}")}
                 aria-pressed={selectedId === id}
                 onClick={() => {
@@ -542,7 +550,9 @@ export function BattlefieldBoard({
                   )
                 }}
               >
-                <span className="objective-node__symbol" aria-hidden="true">
+                {controller && <span className="node-owner" aria-hidden="true"><PlayerFactionMarks session={session} playerId={controller}/></span>}
+                {!controller && !replay && disputed[id] && <b className="node-owner" aria-label={tr('Contested')}>!</b>}
+                <span className="objective-node__symbol"  aria-hidden="true">
                   {id.replace(/-(HOME|NEUTRAL)$/, '').replace(/^CENTER$/, 'CTR').replace(/^CENTER-/, 'C').replace(/^EXPANSION-/, 'E')}
                 </span>
               </button>
@@ -709,6 +719,7 @@ export function BattlefieldBoard({
               </button>
             </div>
             <div className="objective-control-meta"><RulesSourceBadge source={rulesForSession(session).source} /><span>{selected.type.toLowerCase().replaceAll('_', ' ')} {tr(" objective · ")}{replay ? tr('Recorded control') : tr('Live control')}</span></div>
+            {!replay && !controllers[selected.id] && <button type="button" aria-pressed={!!disputed[selected.id]} onClick={()=>setDisputed(s=>({...s,[selected.id]:!s[selected.id]}))}>{tr('Contested')} · {tr('Local note')}</button>}
             <div className="battlefield-objective-sheet__choices">
               <button
                 disabled={replay || session.state.status !== 'active'}

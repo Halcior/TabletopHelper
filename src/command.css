@@ -1,0 +1,131 @@
+/* Command deck. Keep the player stripe independent of army identity for mirrors. */
+@media screen {
+#root .app-root { --surface:#171c22; --surface-sunken:#0c1015; --gold:#e5c181; --text-secondary:#bbc4cd; --font-display:'Barlow Condensed',sans-serif }
+#root .app-root :is(.panel,.unit-card,.army-banner,.score-card,.battle-tabs,.battle-status,.battle-mission-strip__metric,.chronicle-entry__body,.battle-actions,.button,button,select,input:not([type=checkbox],[type=radio])) {border-radius:3px}
+#root .app-root :is(button,.button,select,summary),.muster button {min-height:44px;min-width:44px;touch-action:manipulation}
+#root .app-root :is(button,.button):not(:disabled):active {filter:brightness(1.24)}
+#root .app-root :is(h1,h2,.unit-card h3,.score-card__name),.muster h2 {font-family:'Barlow Condensed',sans-serif;letter-spacing:.025em}
+#root .app-root .panel {border-top:1px solid #53606a;background:linear-gradient(112deg,#1b2129,#12171d 70%);box-shadow:inset 0 1px #ffffff08}
+#root .battle-status,#root .battle-actions {background:#0e1217;border-color:#514938}
+#root .battle-tabs button.selected {background:#292720;color:#ffe1a5;box-shadow:inset 0 -2px #dfb46c}
+#root .battle-page .scoreboard {gap:8px}
+#root .scoreboard .score-card,.muster article {isolation:isolate;position:relative;background:var(--faction-surface);overflow:hidden;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%);color:#faf8f1}
+#root .scoreboard .score-card {border:1px solid var(--faction-border);border-top-color:var(--side);border-left:3px solid var(--side);padding:10px 12px}
+#root .scoreboard .is-active {box-shadow:inset 0 -3px var(--faction-accent),inset 0 0 0 1px var(--faction-accent)}
+.standard-strip,.standard,.standard:after {position:absolute;inset:0;pointer-events:none}
+.standard-strip {display:flex;z-index:-1}
+.standard-strip .standard {position:relative;flex:1}
+.standard img {width:100%;height:100%;object-fit:cover;display:block}
+.standard:after {content:"";background:linear-gradient(90deg,#090e15a6,transparent 58%,#090e15d9),var(--faction-gradient)}
+#root .score-card .score-card__identity {text-shadow:0 1px 3px #000;gap:2px 10px}
+#root .score-card .score-card__identity .faction-marks {grid-row:1/5}
+#root .score-card .score-card__identity :is(.faction-sigil,.faction-mark) {width:48px;height:48px;flex-basis:48px}
+#root .score-card .score-card__identity .faction-mark {border:1px solid var(--faction-border);background:#10141a}
+#root .score-card .score-card__name {font-size:1.45rem;line-height:1.04}
+#root .score-card .score-card__identity small {color:#ebeff5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#root .score-card .score-card__identity .standard-name {color:var(--faction-accent)}
+#root .score-card__role,.muster-role,.muster header {font:700 .72rem/1.5 Inter,sans-serif;text-transform:uppercase;letter-spacing:.14em;color:#d0d5df}
+#root .score-card.is-active .score-card__role {color:var(--faction-accent)}
+#root .score-card.is-active .score-card__role:before {content:"";display:inline-block;border:5px solid transparent;border-left:7px solid currentColor}
+#root .score-card .score-card__metric strong {font:700 2rem/1 'Barlow Condensed',sans-serif;color:white}
+#root .score-card .score-card__metric--vp strong {font-size:3.3rem;color:var(--faction-accent)}
+#root .score-card .score-card__metric span {color:#eee;font-weight:700}
+#root .score-card .compact-controls button {border:1px solid var(--faction-border);color:#fff;background:#090e15c9}
+#root .score-card__numbers {text-shadow:0 1px 4px #000}
+#root .app-root .unit-card {background:linear-gradient(120deg,var(--faction-surface),#13191f 58%);border:1px solid #384451;border-top:2px solid var(--faction-accent);padding:12px;--condition:#76dcb4}
+#root .unit-card[data-condition^=Damaged] {--condition:#ffc370}
+#root .unit-card[data-condition^=Below] {--condition:#ff8a79}
+#root .unit-card[data-shock=true] {border-left:4px solid #ff8a79}
+#root .unit-card.is-destroyed {filter:grayscale(1);opacity:.84;align-self:start}
+#root .unit-card .unit-card__header {border-bottom:1px solid var(--faction-border);padding-bottom:10px;display:flex;flex-wrap:wrap;gap:8px}
+#root .unit-card .unit-card__identity h3 {font-size:1.42rem;line-height:1.1}
+#root .unit-card .unit-card__identity p {color:var(--faction-accent)}
+#root .unit-card .combat-model-track {height:6px;border-radius:0;background:#343e49}
+#root .unit-card .combat-model-track span {background:var(--condition)}
+#root .unit-card .combat-vitals {display:flex;flex-wrap:wrap;gap:6px}
+#root .unit-card .combat-vitals span,.transport-note[data-embarked=true] {color:var(--condition)}
+#root .unit-card summary {padding-block:12px}
+#root [data-mode=compact] :is(.score-card,.unit-card,.panel) {padding:6px;gap:4px}
+#root [data-mode=compact] .standard-name {display:none}
+#root [data-mode=performance] .faction-sigil__art {display:none;background:none}
+#root [data-mode=performance] :is(.unit-card,.panel,.score-card) {background-image:none;box-shadow:none}
+#root [data-mode=performance] *,#root [data-mode=performance] *::after,#root [data-mode=performance] *::before {animation:none!important;transition:none!important;backdrop-filter:none!important}
+@media(max-width:700px){
+ #root .scoreboard .score-card {grid-template-columns:minmax(0,1fr) auto;gap:4px;padding:8px}
+ #root .score-card .score-card__identity :is(.faction-sigil,.faction-mark) {height:32px;width:32px;flex-basis:32px}
+ #root .score-card .score-card__identity {column-gap:5px}
+ #root .score-card .score-card__name {font-size:1.15rem}
+ #root .score-card .score-card__metric--vp {display:grid;margin:0}
+ #root .score-card .score-card__metric--vp strong {font-size:2.1rem}
+ #root .score-card .score-card__metric--cp strong {font-size:1.55rem}
+}
+@media(max-width:359px){#root .scoreboard .score-card {grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*::after,*::before {animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+}
+.command-dialog:has(.muster) {width:min(980px,96vw);max-width:96vw;padding:0;background:#0d1116;color:#f7f1e7;border:1px solid #a68e61;border-radius:2px}
+.muster header,.muster footer {padding:14px;display:flex;align-items:center;justify-content:center;gap:12px;color:#edce95}
+.muster-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;position:relative}
+.muster-grid[data-count="2"]:after {content:"VS";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#101318;padding:14px;border:1px solid #be9e65;color:#edce95;font:700 26px 'Barlow Condensed',sans-serif}
+.muster article {text-align:center;clip-path:none;border-block:1px solid var(--faction-border)}
+.muster .standard {z-index:-1}
+.muster .standard:after {background:linear-gradient(0deg,#070b10 1%,var(--faction-surface) 24%,transparent 90%),#080b1040}
+.muster article>div {display:grid;justify-items:center;align-content:center;gap:8px;padding:25px;min-height:260px;overflow-wrap:anywhere;text-shadow:0 1px 4px #000}
+.muster-grid[data-count="2"] article>div {min-height:min(480px,65vh)}
+.muster .faction-mark,.muster .faction-sigil {width:86px;height:86px}
+.muster h2 {font-size:clamp(28px,4vw,48px);margin:0;color:var(--faction-accent);text-transform:uppercase}
+.muster strong {font-size:1.25rem}
+.muster b,.muster-role {color:var(--faction-accent)}
+.muster footer {position:sticky;bottom:0;background:#0d1116}
+@media(max-width:650px){
+ .muster-grid {grid-template-columns:1fr}
+ .muster .muster-grid article>div {min-height:220px;padding:26px 8px;gap:4px}
+ .muster .faction-mark,.muster .faction-sigil {width:48px;height:48px}
+ .muster-grid[data-count="2"]:after {padding:6px;font-size:20px}
+}
+.faction-mark img {width:100%;height:100%;object-fit:contain}
+.unit-portrait:has(img) {position:relative}
+.unit-portrait>.faction-mark {position:absolute;bottom:0;right:0;background:#11171f}
+.side-clock {letter-spacing:0;font-variant-numeric:tabular-nums;color:#fff}
+#root [data-mode=performance] .app-background {display:none}
+#root .battlefield-canvas {box-shadow:inset 0 0 35px #0006;outline:1px solid #53666b}
+#root .battlefield-canvas .objective-node:not([data-controller-id=none]) {border:2px solid var(--faction-accent);background:var(--faction-surface);color:var(--faction-accent)}
+#root .battlefield-canvas .objective-node[data-disputed=true] {border:2px dashed #ffac68;color:#ffac68}
+#root .battlefield-canvas .node-owner {position:absolute;top:-8px;right:-6px;background:#0b1115;display:flex;pointer-events:none;color:#ffd9ac}
+#root .node-owner :is(.faction-mark,.faction-sigil) {width:17px;height:17px;flex-basis:17px}
+@media(prefers-reduced-motion:no-preference) {
+ #root .objective-node--live .node-owner {animation:secure .55s ease-out}
+ #root .app-root button {transition:border-color .15s,background-color .15s}
+}
+@keyframes secure {from{box-shadow:0 0 0 2px var(--faction-accent)}to{box-shadow:0 0 0 12px transparent}}
+.engagement,.force-tally {display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.8rem;margin-block:6px}
+.engagement b {color:#ffd290;text-transform:uppercase;letter-spacing:.1em}
+#root .chronicle-entry__body:has(.engagement b) {background:linear-gradient(100deg,#401f1a,#17181b);border:1px solid #a87d45}
+#root .chronicle-timeline {border-inline-start:1px solid #837455}
+#root .chronicle-entry__icon {border-radius:0;color:#e3c28b}
+#root .battle-summary__player--winner {background:linear-gradient(110deg,#3b301f,#191c21);border-color:#dbb46f}
+#root .battle-summary__player .faction-marks {margin-inline-end:10px}
+#root .panel.report-player {position:relative;isolation:isolate;border-top:2px solid var(--faction-accent);background:var(--faction-surface);overflow:hidden}
+.report-player .standard {z-index:-1}
+#root .report-player h3 {display:flex;align-items:center;justify-content:center;gap:8px;font-size:1.55rem}
+#root .report-player>strong {color:var(--faction-accent);font:700 3rem/1 'Barlow Condensed',sans-serif}
+.force-tally {grid-column:1/-1;justify-content:center;padding:8px;background:#090e15cc;color:#e1e6ed}
+.force-tally b {color:var(--faction-accent)}
+@media print {
+ .standard,.standard-strip,.transport-note {display:none!important}
+ .report-player,.force-tally,.force-tally b,#root .report-player>strong {background:white!important;color:#111!important}
+ .report-player,.score-history,.report-highlights {break-inside:avoid}
+ .report-heading {border-bottom:3px double #333}
+}
+.standard-trim {position:absolute;width:116px;left:50%;bottom:3px;transform:translateX(-50%);color:var(--faction-accent);z-index:1;opacity:.72}
+.muster .standard-trim {width:160px;bottom:6px}
+.standard:after {background-image:var(--faction-pattern),linear-gradient(90deg,#090e15a6,transparent 58%,#090e15d9),var(--faction-gradient)}
+.muster .faction-mark {outline:1px solid var(--faction-border);outline-offset:3px;margin:6px;clip-path:polygon(50% 0,100% 12%,100% 80%,50% 100%,0 80%,0 12%)}
+@media(max-width:700px){.standard-strip .standard-trim {display:none}}
+@media(min-width:701px) and (max-width:1200px){#root .scoreboard[data-sides="3"] {grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row}#root .scoreboard[data-sides="3"] .score-card {grid-template-columns:minmax(0,1fr)}}
+@media(min-width:1201px){#root .scoreboard[data-sides="4"] {grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row}}
+@media(max-width:600px){
+ #root .engagement .unit-portrait {width:34px;height:34px;flex-basis:34px}
+ #root .engagement small {max-width:76px;line-height:1.25}
+}
+#root .score-card__identity .side-clock {display:inline-block}
+#root .app-root :is(.unit-card,.panel,.score-card) :focus-visible {outline:2px solid #ffe6aa;outline-offset:1px}

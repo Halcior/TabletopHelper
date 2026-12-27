@@ -1,3 +1,4 @@
+import { Muster } from '../features/factionVisuals/Muster'
 import { configureRematchClock } from '../features/battleLegacy/onlineRematch'
 import { createCauldronGame } from '../rulesets/cauldronFFA3/session'
 import { rematchPreset, rosterDifference, type RematchPreset } from '../features/battleLegacy/rematch'
@@ -85,6 +86,7 @@ export default function BattleSetup() {
     const requested = params.get('play')
     return requested === 'shared' ? 'shared' : 'local'
   })
+  const [present,setPresent]=useState(false)
   const navigate = useNavigate()
   const preferredArmyId = params.get('armyId')
   const accountOwner = useRosterScope(s => s.userId)
@@ -335,6 +337,7 @@ export default function BattleSetup() {
   }
 
   async function submit(event: FormEvent) {
+    setPresent(false)
     event.preventDefault()
     setLocalError(null)
     setInvalidFieldId(null)
@@ -447,7 +450,7 @@ export default function BattleSetup() {
       </div>}
       {playMode === 'shared' && <p className="context-note">{tr("Already invited? ")}<Link className="button button--small" to="/shared">{tr("Join a lobby instead")}</Link>{tr(". Hosting creates an empty waiting room and does not start combat.")}</p>}
       {playMode === 'local' && <nav className="setup-steps" aria-label={tr("Battle setup steps")}>{(['Rules', 'Commanders', 'Battlefield & Start'] as const).map((label, index) => <button type="button" key={label} aria-current={step === index + 1 ? 'step' : undefined} onClick={() => goToStep((index + 1) as 1 | 2 | 3)}><span>{index + 1}</span><strong>{tr(label)}</strong></button>)}</nav>}
-      <form noValidate onSubmit={(event) => void submit(event)}>
+      <form id="battle-launch" noValidate onSubmit={(event) => void submit(event)}>
       <section className="setup-step setup-rules" hidden={step !== 1} aria-label={tr("Rules")}>
         <div className="setup-mode-picker setup-formats" role="group" aria-label={tr("Battle format")}>
           {([
@@ -639,6 +642,19 @@ export default function BattleSetup() {
             : <p className="context-note">{tr("The 7-objective layout treats CENTER as a neutral objective. Gather Intel requires CENTER.")}</p>)}
           {playMode === 'shared' && <p className="context-note">{tr("Every commander picks their army in the lobby and marks Ready. The temporary setup does not publish your library rosters to other players. The battle starts only when all seats are ready.")}</p>}
         </section>
+        <button type="button" className="button" onClick={()=>setPresent(true)}>{tr('Battle preview')}</button>
+        {present && <Muster close={()=>setPresent(false)} form="battle-launch" commanders={activePlayers.map((player,i)=>{
+          const team=doubles?Math.floor(i/2):i
+          const own=activePlayers[doubles?teamCaptainIndex(team):team]?.forceDisposition ?? (doubles?'take-and-hold':undefined)
+          const other=activePlayers[doubles?teamCaptainIndex(1-team):1-team]?.forceDisposition ?? (doubles?'take-and-hold':undefined)
+          const matrix=primaryDeck==='chapter-approved-duel'
+          return {
+            name:player.name, army:armies.find(a=>a.id===player.armyId),
+            role:matrix?tr(player.deploymentZone===attackerHomeZone?'Attacker':'Defender'):player.deploymentZone,
+            mission:matrix && own && other ? DUEL_MISSIONS[DUEL_PRIMARY_MATRIX[own][other]].name
+              : primaryDeck==='chapter-approved-ffa' && player.officialPrimaryId ? selectedMissions[player.officialPrimaryId].name : player.operationalPlanId?.replaceAll('_',' ')
+          }
+        })}/>}
         {!preset && <InfoDisclosure label="Save setup as a preset">{presetSaveControls}</InfoDisclosure>}
       </section>
       <footer className="setup-step-actions">

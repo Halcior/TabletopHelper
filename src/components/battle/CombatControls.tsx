@@ -2,7 +2,7 @@ import { t as tr } from '../../features/i18n/locale'
 import { useState } from 'react'
 import type { UnitDefinition, UnitState } from '../../domain/army/types'
 import type { BattleEventInput, CombatAttribution, CombatResolution } from '../../domain/battle/types'
-import { combatProfiles, combatStatus, readCombatState } from '../../domain/battle/combatState'
+import { combatProfiles, combatStatus, totalCombatWounds, readCombatState } from '../../domain/battle/combatState'
 
 export function CombatControls({ unit, state, playerId, source = {}, dispatch, canEdit = true, damageOnly = false, compact = false, quickBatch = false }: {
   unit: UnitDefinition; state: UnitState; playerId: string; source?: CombatAttribution
@@ -20,6 +20,10 @@ export function CombatControls({ unit, state, playerId, source = {}, dispatch, c
   const [detailed, setDetailed] = useState(false)
   const profile = profiles.find((candidate) => candidate.id === selected)
   const group = groups?.[selected]
+  // Unallocated legacy losses cannot be converted to an exact wound total.
+  const remaining = totalCombatWounds(unit,state)
+  const maximum = profiles.reduce((n,p)=>n+p.startingModels*(groups?.[p.id]?.woundsPerModel ?? 0),0)
+  const fraction = remaining!==undefined && maximum ? remaining/maximum : state.modelsAlive/Math.max(1,unit.startingModels)
   const known = group?.woundsPerModel !== undefined
   const alive = (group?.modelsAlive ?? 0) > 0
   const enabled = canEdit && Boolean(group)
@@ -37,8 +41,8 @@ export function CombatControls({ unit, state, playerId, source = {}, dispatch, c
     } })
   }
   return <div className={`combat-controls${compact ? ' combat-controls--compact' : ''}`}>
-    <div className="combat-vitals"><strong>{state.modelsAlive} / {unit.startingModels} {tr(" models")}</strong><span>{tr(combatStatus(unit, state))}</span></div>
-    <div className={`combat-model-track${state.destroyed ? ' combat-model-track--destroyed' : ''}`} aria-hidden="true"><span style={{ width: `${unit.startingModels > 0 ? Math.max(0, Math.min(100, state.modelsAlive / unit.startingModels * 100)) : 0}%` }} /></div>
+    <div className="combat-vitals"><strong>{state.modelsAlive} / {unit.startingModels} {tr(" models")}</strong><b>{remaining ?? '—'} W</b><span>{tr(combatStatus(unit, state))}</span></div>
+    <div className={`combat-model-track${state.destroyed ? ' combat-model-track--destroyed' : ''}`} aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, fraction * 100))}%` }} /></div>
     {profiles.length > 1 && <label><span>{tr("Allocate to model profile")}</span><select aria-label={tr(`Model profile for ${unit.name}`, "Model profile for {0}")} value={selected} onChange={(event) => setSelected(event.target.value)}><option value="">{tr("Choose profile…")}</option>{profiles.map((item) => <option key={item.id} value={item.id}>{item.name} · {groups?.[item.id]?.modelsAlive ?? '?'} / {item.startingModels}</option>)}</select></label>}
     {!groups && <p className="context-note">{tr("Old losses have no model profile allocation. Use Correct battle state → Combat profiles to confirm survivors.")}</p>}
     {group && <p className="combat-current">{tr("Current model: ")}<strong>{alive ? group.currentModelWounds ?? '?' : 0} / {group.woundsPerModel ?? '?'} W</strong></p>}

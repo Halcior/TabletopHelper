@@ -56,11 +56,12 @@ export default function App() {
   useEffect(() => { document.documentElement.lang = locale }, [locale])
   useEffect(startAccount, [])
   const account = useAccount(s => s.user)
+  const mode = useVisualPreferences(s => s.preferences.mode)
   const appearance = useVisualPreferences(s => s.preferences.appearance)
   const location = useLocation()
   const inBattle = location.pathname.startsWith('/battle/') && !location.pathname.startsWith('/battle/setup')
   return (
-    <div className="app-root" data-appearance={appearance}>
+    <div className="app-root" data-mode={mode} data-appearance={appearance}>
       <AppBackground />
       {!inBattle && (
         <header className="app-header">
