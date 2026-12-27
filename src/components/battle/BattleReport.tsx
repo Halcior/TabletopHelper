@@ -1,9 +1,12 @@
+import { doublesTeamMembers } from '../../domain/battle/doubles'
+import { armyForPlayer, themeStyle } from '../../features/factionVisuals/themes'
+import { resolveTheme, useVisualPreferences } from '../../features/factionVisuals/preferences'
 import { chronicleCopy } from '../../features/i18n/chronicleCopy'
 import { narrativeCopy, downloadReportCopy } from '../../features/i18n/reportCopy'
 import { t as tr } from '../../features/i18n/locale'
 import { useSharedSessionStore } from '../../multiplayer/sharedSessionStore'
 import { ClockStatistics } from '../../features/battleClock/ClockStatistics'
-import { PlayerArmyBanner, PlayerUnitPortrait } from '../../features/factionVisuals/components'
+import { PlayerFactionMarks, Standard, PlayerArmyBanner, PlayerUnitPortrait } from '../../features/factionVisuals/components'
 import { useMemo, useRef, useState, type MouseEvent } from 'react'
 import { buildBattleReport, type NarrativeStyle } from '../../domain/battle/battleReport'
 import type { BattleSession } from '../../domain/battle/types'
@@ -17,6 +20,7 @@ import { rulesForSession } from '../../rulesets/rulesSource'
 const points = (value: number): string => String(Math.round(value * 10) / 10)
 
 export function BattleReport({ session }: { session: BattleSession }) {
+  const prefs=useVisualPreferences(s=>s.preferences)
   const root = useRef<HTMLElement>(null)
   function jumpTo(section: string) {
     const target = root.current?.querySelector<HTMLElement>('.report-' + section)
@@ -30,7 +34,8 @@ export function BattleReport({ session }: { session: BattleSession }) {
   const anchor = useSharedSessionStore(s => s.membership?.battleId === session.setup.gameId ? s.clockAnchor : null)
   const report = useMemo(() => buildBattleReport(session, style, anchor ? anchor.serverNow + performance.now() - anchor.monotonicAt : Date.now()), [session, style, anchor])
   const frames = useMemo(() => buildBattlefieldReplay(session), [session])
-  const highlights = useMemo(() => reportHighlights(buildBattleChronicle(session), leadChangeEventIds(frames)), [session, frames])
+  const chronicle = useMemo(()=>buildBattleChronicle(session),[session])
+  const highlights = useMemo(() => reportHighlights(chronicle, leadChangeEventIds(frames)), [chronicle, frames])
   const playerName = (id: string) => session.state.players[id]?.name ?? report.ranking.find((player) => player.playerId === id)?.name ?? id
   const units = report.performance.units.filter((unit) => playerId === 'all' || unit.playerId === playerId).sort((a, b) => (
     sort === 'roi' ? (b.combatRoi ?? -1) - (a.combatRoi ?? -1) : sort === 'actions' ? b.completedMissionActions - a.completedMissionActions
@@ -54,12 +59,25 @@ export function BattleReport({ session }: { session: BattleSession }) {
       </div>
     </header>
     <section className="report-ranking" aria-label={tr("Battle overview")}>
-      {report.ranking.map((player) => <article key={player.playerId} className={`panel report-player report-player--${session.setup.turnOrder.indexOf(player.playerId)}`}>
+      {report.ranking.map((player) => {
+        const ids=doublesTeamMembers(session.setup,player.playerId)
+        const army=armyForPlayer(session,player.playerId)
+        const score=session.state.players[player.playerId].score
+        const units=ids.flatMap(id=>Object.values(session.state.players[id].units))
+        const lost=units.filter(u=>u.destroyed).length
+        const spent=chronicle.reduce((sum,{event})=>sum+(event.type==='CP_SPENT' && ids.includes(event.payload.playerId)?event.payload.amount:0),0)
+        return <article style={themeStyle(resolveTheme(army,prefs))} key={player.playerId} className={`panel report-player report-player--${session.setup.turnOrder.indexOf(player.playerId)}`}>
         <span className="eyebrow">{report.status === 'completed' && player.rank === 1 ? report.winnerPlayerIds.length > 1 ? tr('Joint winner') : tr('Winner') : tr(`#${player.rank}`, "#{0}")}</span>
-        <h3>{player.name}</h3>
+        {army && <Standard army={army}/>}
+        <h3><PlayerFactionMarks session={session} playerId={player.playerId}/> {player.name}</h3>
         <p>{player.faction}</p>
         <strong>{player.vp}<small> VP</small></strong>
-      </article>)}
+        <div className="force-tally">
+          <span>Primary <b>{score.primary}</b></span><span>Secondary <b>{score.secondary}</b></span>
+          <span>{tr('CP spent')} <b>{spent}</b></span>
+          {units.length>0 && <><span>{tr('Destroyed')} <b>{lost}</b></span><span>{tr('Remaining units')} <b>{units.length-lost}</b></span></>}
+        </div>
+      </article>})}
     </section>
     <nav className="report-links no-print" aria-label={tr('Battle Report')}>
       {([['engagements', 'Combat engagements'], ['performance', 'Unit performance'], ['narrative', 'Narrative report'], ['timeline', 'Battle timeline']] as const).map(([id, title]) =>

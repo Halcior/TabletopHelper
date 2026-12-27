@@ -11,7 +11,7 @@ export default function FactionEmblemGallery(){
  return <main className="page-shell faction-emblem-gallery">
   <Link to="/">{tr("← Back to TabletopHelper")}</Link>
   <h1>{tr("Faction emblems")}</h1>
-  <p>{tr("Twenty detailed, faction-themed illustrated emblems from the approved reference sheet; remaining factions use simpler vector placeholders until their artwork is replaced. Unofficial fan artwork — not Games Workshop logos. Custom unit photos remain local to your device.")}</p>
+  <p>{tr("Twenty detailed, faction-themed illustrated emblems from the approved reference sheet; remaining factions use simpler vector placeholders until their artwork is replaced. Unofficial fan artwork — not Games Workshop logos.")}</p>
   <label className="faction-emblem-gallery__search">{tr("Find a faction ")}<input type="search" aria-label={tr("Search emblems")} value={query} onChange={event=>setQuery(event.target.value)} placeholder={tr("Custodes, Necrons, Shadowkeepers…")}/>
   </label>
   <p role="status">{matches.length} {tr(" of ")}{factionThemes.length} {tr(" themes")}</p>

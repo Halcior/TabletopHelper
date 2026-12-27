@@ -1,3 +1,5 @@
+import { combatStatus } from '../../domain/battle/combatState'
+import { mapEntry } from '../../domain/battlefield/unitTracking'
 import { usesFfaV2 } from '../../rulesets/cauldronFFA3/ffaV2'
 import { t as tr } from '../../features/i18n/locale'
 import { Link } from 'react-router-dom'
@@ -132,6 +134,7 @@ function UnitReference({
 }
 
 function UnitCard({
+  gameId, reserved, warlord,
   unit,
   state,
   army,
@@ -145,6 +148,9 @@ function UnitCard({
   onOpenDatasheet,
   onOpenDamage,
 }: BattleUnitShortcutProps & {
+  gameId: string
+  reserved: boolean
+  warlord: boolean
   unit: UnitDefinition
   state: UnitState
   army: Army
@@ -156,6 +162,7 @@ function UnitCard({
   dispatch: (event: BattleEventInput) => void
   canEdit: boolean
 }) {
+  const [collapsed,setCollapsed]=useState(false)
   const theme = useFactionTheme(army)
   const readOnlyTitle = canEdit ? undefined : `${ownerName} manages this army state on their device.`
   const recordBattleShock = (passed: boolean) => {
@@ -164,12 +171,14 @@ function UnitCard({
   }
 
   return (
-    <article style={themeStyle(theme)} id={`unit-card-${ownerId}-${unit.id}`} className={`unit-card${state.destroyed ? ' is-destroyed' : ''}${canEdit ? '' : ' unit-card--readonly'}`}>
+    <article style={themeStyle(theme)} data-condition={combatStatus(unit,state)} data-shock={state.battleShocked} id={`unit-card-${ownerId}-${unit.id}`} className={`unit-card${state.destroyed ? ' is-destroyed' : ''}${canEdit ? '' : ' unit-card--readonly'}`}>
       <div className="unit-card__header">
-        <div className="unit-card__identity"><UnitPortrait army={army} unit={unit} /><div><h3>{unit.name}</h3><p>{unitRole(unit)} · {unit.points} {tr(" pts")}{unit.isWarlord ? tr(' · Warlord') : ''}</p></div></div>
+        <div className="unit-card__identity"><UnitPortrait army={army} unit={unit} /><div><h3>{unit.name}</h3><p>{unitRole(unit)} · {unit.points} {tr(" pts")}{warlord ? tr(' · Warlord') : ''}{unit.leaderOfUnitId ? ' · '+tr('Leader') : ''}{reserved && !state.destroyed ? ' · '+tr('In Reserves') : ''}</p></div></div>
         <span className={`unit-state${state.destroyed ? ' unit-state--destroyed' : ''}`}>{state.destroyed ? tr('Destroyed') : tr('Alive')}</span>
         {state.battleShocked && <span className="status-badge status-badge--danger">{tr("Battle-shocked")}</span>}
       </div>
+      {state.destroyed && <button aria-expanded={!collapsed} onClick={()=>setCollapsed(!collapsed)}>{collapsed?tr('Expand'):tr('Collapse')}</button>}
+      {(!state.destroyed || !collapsed) && <>
       <UnitShortcutActions selection={{ playerId: ownerId, unitId: unit.id }} onOpenDatasheet={onOpenDatasheet} onOpenDamage={state.destroyed ? undefined : onOpenDamage} />
       {missionActionName && <div className="unit-mission-action"><span>{tr("Mission Action")}</span><strong>{missionActionName}</strong><small>{tr("Cannot Shoot or declare a charge this turn.")}</small></div>}
       {!canEdit && (!onOpenDamage || state.destroyed) && <p className="shared-readonly-note">{tr("Read only on this device · ")}{ownerName} {tr(" records this unit's state.")}</p>}
@@ -194,6 +203,8 @@ function UnitCard({
         <p>{performance.modelsDestroyed} {tr(" enemy models · ")}{performance.combatRoi === null ? '—' : tr(`${Math.round(performance.combatRoi)}%`, "{0}%")} {tr(" Combat ROI · ")}{performance.completedMissionActions} {tr(" completed actions")}</p>
         <small>{tr("Net model value; equal points per starting model. Full comparison is in Battle Report.")}</small>
       </details>}
+      {!state.destroyed && <TransportNote key={gameId+ownerId+unit.id} storageKey={JSON.stringify(['transport',gameId,ownerId,unit.id])} army={army} unit={unit} canEdit={canEdit}/>}
+      </>}
     </article>
   )
 }
@@ -364,6 +375,9 @@ export function ArmyTracker({
       <Link className="army-appearance-link no-print" to={`/army/${encodeURIComponent(selected.army.id)}/appearance?battleId=${encodeURIComponent(session.setup.gameId)}`}>{tr("Appearance & photos")}</Link>
       <div className="unit-grid">{visibleUnits.map((unit) => <UnitCard
         key={unit.id}
+        gameId={session.setup.gameId}
+        warlord={session.setup.doubles ? session.setup.doubles.forces.some(f=>f.warlord.playerId===selected.player.id && f.warlord.unitId===unit.id) : unit.isWarlord}
+        reserved={playerState.units[unit.id].inReserve || mapEntry(session.state,selected.player.id,unit.id)?.status==='reserves'}
         unit={unit}
         state={playerState.units[unit.id]}
         army={selected.army}
@@ -380,4 +394,22 @@ export function ArmyTracker({
       {filterRivalTargets && visibleUnits.length === 0 && <p className="context-note">{tr("No eligible Rival targets remain.")}</p>}
     </section>
   </div>
+}
+
+// A device-only reminder. It must never enter the event stream or affect eligibility.
+function TransportNote({storageKey,army,unit,canEdit}:{storageKey:string;army:Army;unit:UnitDefinition;canEdit:boolean}) {
+  const transports=army.units.filter(u=>u.id!==unit.id && [...u.categories,...u.keywords].some(k=>/\btransport\b/i.test(k)))
+  const [id,setId]=useState(()=>{try{return localStorage.getItem(storageKey)??''}catch{return ''}})
+  if(!canEdit || !transports.length)return null
+  return <details className="transport-note" data-embarked={Boolean(id)}>
+    <summary>{id ? tr('Embarked')+' · '+(transports.find(u=>u.id===id)?.name??'—') : tr('Transport')} · {tr('Local note')}</summary>
+    <select aria-label={tr('Transport')} value={id} onChange={event=>{
+      const next=event.target.value
+      setId(next)
+      try{if(next)localStorage.setItem(storageKey,next);else localStorage.removeItem(storageKey)}catch{/* session only */}
+    }}>
+      <option value="">—</option>
+      {transports.map((u,i)=><option key={u.id} value={u.id}>{i+1} · {u.name}</option>)}
+    </select>
+  </details>
 }

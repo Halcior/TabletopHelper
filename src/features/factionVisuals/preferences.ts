@@ -1,13 +1,13 @@
 import { create } from 'zustand'
 import type { Army } from '../../domain/army/types'
 import { detectTheme, factionThemes, neutralTheme, themeById } from './themes'
-export type VisualPreferences = { appearance:'minimal'|'themed'|'custom'; portraits:'off'|'compact'|'enhanced'; banners:boolean; theme:string; armies:Record<string,string> }
+export type VisualPreferences = { mode:'tactical'|'compact'|'performance'; appearance:'minimal'|'themed'|'custom'; portraits:'off'|'compact'|'enhanced'; banners:boolean; theme:string; armies:Record<string,string> }
 export const PREFERENCES_KEY='tabletop-visual-preferences-v1'
-export const defaults:VisualPreferences={appearance:'themed',portraits:'compact',banners:true,theme:'auto',armies:{}}
+export const defaults:VisualPreferences={mode:'tactical',appearance:'themed',portraits:'compact',banners:true,theme:'auto',armies:{}}
 const validTheme=(v:unknown):v is string=>typeof v==='string' && (v==='auto' || factionThemes.some(t=>t.id===v))
 export function validatePreferences(value:unknown):VisualPreferences {
   const v=(value && typeof value==='object' ? value : {}) as Partial<VisualPreferences>
-  return { appearance:['minimal','themed','custom'].includes(v.appearance ?? '')?v.appearance!:defaults.appearance,
+  return { mode:v.mode==='compact'||v.mode==='performance'?v.mode:'tactical', appearance:['minimal','themed','custom'].includes(v.appearance ?? '')?v.appearance!:defaults.appearance,
     portraits:['off','compact','enhanced'].includes(v.portraits ?? '')?v.portraits!:defaults.portraits,
     banners:typeof v.banners==='boolean'?v.banners:true, theme:validTheme(v.theme)?v.theme:'auto',
     armies:Object.fromEntries(Object.entries(v.armies && typeof v.armies==='object'?v.armies:{}).filter(([,v])=>validTheme(v))) }

@@ -7,15 +7,15 @@ const catalogue = [{"id":"adepta-sororitas","name":"Adepta Sororitas"},{"id":"ad
 
 export type FactionVisualTheme = { id: string; name: string; accent: string; secondary: string; surface: string; pattern: string; art?: string; artType?: 'webp' | 'svg'; aliases: string[] }
 const palettes: Record<string, [string, string, string]> = {
-  'adeptus-custodes': ['#e5c478','#713447','#211e18'], 'adeptus-astartes': ['#89b5ed','#bd9c54','#151e2d'],
+  'adeptus-custodes': ['#f5d182','#ad2646','#161519'], 'adeptus-astartes': ['#89b5ed','#bd9c54','#151e2d'],
   'astra-militarum': ['#c0c991','#69784b','#1c2119'], 'adepta-sororitas': ['#ede0c7','#9d4d65','#25191e'],
   'adeptus-mechanicus': ['#ee9c84','#aa6049','#281b19'], 'imperial-knights': ['#c6cdd8','#ad934d','#1b212b'],
   'chaos-space-marines': ['#e8a58c','#a03b3b','#261918'], 'death-guard': ['#c3cc88','#7f7949','#24251a'],
-  'thousand-sons': ['#6edbd5','#b79b51','#152729'], 'world-eaters': ['#f19a85','#9f3d36','#291918'],
+  'thousand-sons': ['#6edbd5','#b79b51','#152729'], 'world-eaters': ['#ff9383','#d69c5c','#340e14'],
   'chaos-daemons': ['#d5a2ed','#a13c68','#27192e'], 'chaos-knights': ['#dfad94','#934c39','#261d1a'],
-  necrons: ['#9ce9b6','#479c7b','#16251f'], aeldari: ['#a8ece8','#9d7abc','#19272b'],
+  necrons: ['#88f79c','#448875','#101e1c'], aeldari: ['#91cfff','#dcb979','#0d1d39'],
   drukhari: ['#d2b1f0','#809647','#231c2b'], orks: ['#c2db88','#b28a40','#24261b'],
-  tyranids: ['#e1b4e7','#aa577c','#281c2b'], 'tau-empire': ['#efc2a0','#ca7f45','#29221c'],
+  tyranids: ['#e1b4e7','#aa577c','#281c2b'], 'tau-empire': ['#fff1e0','#ff883b','#20242a'],
   'leagues-of-votann': ['#9bdad7','#b77e54','#1b2526'], 'genestealer-cults': ['#c7b2e6','#9f5966','#231e2b'],
   'black-templars': ['#ded9c9','#938375','#21211f'], 'blood-angels': ['#efa19e','#b14951','#291b1f'],
   'dark-angels': ['#a6c9ab','#4e785e','#19251f'], 'space-wolves': ['#aec9db','#a79e78','#1c242b'],
@@ -58,6 +58,25 @@ export function factionArtSrcSet(theme:FactionVisualTheme):string|undefined {
     ? `/faction-art/${theme.art}-small.webp 640w, /faction-art/${theme.art}.webp 1280w`
     : undefined
 }
-export function themeStyle(theme:FactionVisualTheme):CSSProperties { return { '--faction-accent':theme.accent, '--faction-secondary':theme.secondary, '--faction-surface':theme.surface, '--faction-pattern':theme.pattern } as CSSProperties }
+// Original line motifs, drawn in a 120 × 16 view box.
+const ornaments:Record<string,string>={
+  aeldari:'M0 8Q46 8 52 3L60 15L68 3Q74 8 120 8M39 8L52 13L60 1L68 13L81 8',
+  necrons:'M0 6H39V12H51V2H66V10H73V4H88V8H120M57 5H62V13H57Z',
+  'adeptus-custodes':'M0 4H43L56 12L60 1L64 12L77 4H120M19 8H42L55 15M101 8H78L65 15M60 7V15',
+  'world-eaters':'M0 8H34L42 2L50 8L42 14L34 8M45 8H54L60 15L66 8H75M70 8L78 2L86 8L78 14L70 8H86H120M55 1L60 8L65 1',
+  'death-guard':'M0 8H48Q52 0 56 8T64 8T72 8H120M60 1a3 3 0 1 0 .1 0M55 9a3 3 0 1 0 .1 0M65 9a3 3 0 1 0 .1 0',
+  'tau-empire':'M0 8H40L45 3H51M69 3H75L80 8H120M60 2a6 6 0 1 0 .1 0M60 2V9H66',
+}
+// The sprite and vector share one stable theme identifier.
+export function identity(theme:FactionVisualTheme) {
+  const {id,accent,secondary,surface,pattern}=theme
+  return {
+    primary:surface, secondary, accent, background:surface, border:accent+'88',
+    ornament:ornaments[id]??'M0 8H49L55 2L61 8L55 14L49 8M61 8H120',
+    emblem:id, monochrome:id, artwork:factionArtUrl(theme), pattern,
+    gradient:`linear-gradient(105deg, ${surface} 5%, ${surface}c9 42%, ${surface}33 100%)`,
+  }
+}
+export function themeStyle(theme:FactionVisualTheme):CSSProperties { const config=identity(theme); return { '--faction-border':config.border, '--faction-gradient':config.gradient, '--faction-accent':theme.accent, '--faction-secondary':theme.secondary, '--faction-surface':theme.surface, '--faction-pattern':theme.pattern } as CSSProperties }
 export function armyForPlayer(session:BattleSession, playerId:string):Army|undefined { const id=session.setup.players.find(p=>p.id===playerId)?.armyId; return id ? session.setup.armies[id] : undefined }
 export function unitRole(unit:UnitDefinition):string { const tags=new Set([...unit.keywords,...unit.categories].map(t=>t.toUpperCase())); return ['CHARACTER','AIRCRAFT','WALKER','MONSTER','VEHICLE','MOUNTED','CAVALRY','TERMINATOR','INFANTRY'].find(t=>tags.has(t))?.toLowerCase().replace(/^./, s=>s.toUpperCase()) ?? 'Unit' }
